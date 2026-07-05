@@ -646,57 +646,56 @@ BankIt ships as a fully containerized stack. A **multi-stage Dockerfile** keeps 
 
 `ACCOUNTS`
 
-![img_14.png](img_14.png)
-
+![img_26.png](img_26.png)
 
 `AUDIT_LOG`
 
-![img_15.png](img_15.png)
+![img_27.png](img_27.png)
 
 
 `BENEFICIARY`
 
-![img_16.png](img_16.png)
+![img_28.png](img_28.png)
+
 
 `FRAUD_ALERT`
 
-![img_17.png](img_17.png)
+![img_29.png](img_29.png)
 
 
 `NOTIFICATION`
 
-![img_18.png](img_18.png)
+![img_30.png](img_30.png)
 
 
 `PAYMENT_REQUESTS`
 
-![img_19.png](img_19.png)
+![img_31.png](img_31.png)
 
 
 `ROLES`
 
-![img_20.png](img_20.png)
+![img_32.png](img_32.png)
 
 
 `TOKEN` (all these tokens will be revoked)
 
-![img_21.png](img_21.png)
+![img_33.png](img_33.png)
 
 
 `TRANSACTION`
 
-![img_22.png](img_22.png)
+![img_34.png](img_34.png)
 
 
 `USER_ROLES`
 
-![img_23.png](img_23.png)
+![img_35.png](img_35.png)
 
 
 `USERS`
 
-![img_24.png](img_24.png)
-
+![img_36.png](img_36.png)
 ---
 
 ## ⚙️ Installation
