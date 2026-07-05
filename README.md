@@ -42,8 +42,6 @@ The system solves several problems that matter in real financial software:
 
 The **frontend is built in OutSystems** (`frontend/BankIt.oml`) and communicates with the Spring Boot backend purely over REST + WebSocket.
 
-> ⚠️ **Note on scope:** This README is generated strictly from the source code in the repository. Where a detail (e.g. exact frontend screen behavior inside the compiled `.oml`) cannot be determined from source, it is called out explicitly rather than guessed.
-
 ---
 
 ## ✨ Features
@@ -598,31 +596,105 @@ BankIt ships as a fully containerized stack. A **multi-stage Dockerfile** keeps 
 `[SCREEN - Login Screen]`
 
 ### Dashboard
-`[SCREEN - Dashboard]`
+![img_5.png](img_5.png)
 
 ### Send Money
-`[SCREEN - Send Money]`
+![img.png](img.png)
+![img_1.png](img_1.png)
 
 ### Beneficiaries
-`[SCREEN - Beneficiary Screen]`
+![img_2.png](img_2.png)
+![img_3.png](img_3.png)
+![img_4.png](img_4.png)
+
+`Sending Money to Beneficiary`
+
+![img_10.png](img_10.png)
 
 ### Payment Requests
-`[SCREEN - Payment Request Screen]`
+`User A requesting to User B screen`
+
+![img_6.png](img_6.png)
+
+`User B accepting request from User A`
+![img_7.png](img_7.png)
+
+`User B rejecting request from User A`
+
+![img_8.png](img_8.png)
 
 ### Notifications
 `[SCREEN - Notification Screen]`
 
+![img_9.png](img_9.png)
+
 ### Fraud Detection
-`[SCREEN - Fraud Detection Screen]`
+
+![img_11.png](img_11.png)
 
 ### Docker Containers
-`[SCREEN - Docker Desktop Containers]`
+
+![img_12.png](img_12.png)
 
 ### Oracle Database
-`[SCREEN - Oracle Tables]`
 
-### Kafka
-`[SCREEN - Kafka UI]`
+`Table Names`
+
+![img_13.png](img_13.png)
+
+
+`ACCOUNTS`
+
+![img_14.png](img_14.png)
+
+
+`AUDIT_LOG`
+
+![img_15.png](img_15.png)
+
+
+`BENEFICIARY`
+
+![img_16.png](img_16.png)
+
+`FRAUD_ALERT`
+
+![img_17.png](img_17.png)
+
+
+`NOTIFICATION`
+
+![img_18.png](img_18.png)
+
+
+`PAYMENT_REQUESTS`
+
+![img_19.png](img_19.png)
+
+
+`ROLES`
+
+![img_20.png](img_20.png)
+
+
+`TOKEN` (all these tokens will be revoked)
+
+![img_21.png](img_21.png)
+
+
+`TRANSACTION`
+
+![img_22.png](img_22.png)
+
+
+`USER_ROLES`
+
+![img_23.png](img_23.png)
+
+
+`USERS`
+
+![img_24.png](img_24.png)
 
 ---
 
