@@ -617,6 +617,7 @@ BankIt ships as a fully containerized stack. A **multi-stage Dockerfile** keeps 
 ![img_6.png](img_6.png)
 
 `User B accepting request from User A`
+
 ![img_7.png](img_7.png)
 
 `User B rejecting request from User A`
