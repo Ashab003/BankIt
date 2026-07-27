@@ -596,106 +596,106 @@ BankIt ships as a fully containerized stack. A **multi-stage Dockerfile** keeps 
 `[SCREEN - Login Screen]`
 
 ### Dashboard
-![img_5.png](img_5.png)
+![img_5.png](Images/img_5.png)
 
 ### Send Money
-![img.png](img.png)
-![img_1.png](img_1.png)
+![img.png](Images/img.png)
+![img_1.png](Images/img_1.png)
 
 ### Beneficiaries
-![img_2.png](img_2.png)
-![img_3.png](img_3.png)
-![img_4.png](img_4.png)
+![img_2.png](Images/img_2.png)
+![img_3.png](Images/img_3.png)
+![img_4.png](Images/img_4.png)
 
 `Sending Money to Beneficiary`
 
-![img_10.png](img_10.png)
+![img_10.png](Images/img_10.png)
 
 ### Payment Requests
 `User A requesting to User B screen`
 
-![img_6.png](img_6.png)
+![img_6.png](Images/img_6.png)
 
 `User B accepting request from User A`
 
-![img_7.png](img_7.png)
+![img_7.png](Images/img_7.png)
 
 `User B rejecting request from User A`
 
-![img_8.png](img_8.png)
+![img_8.png](Images/img_8.png)
 
 ### Notifications
 `[SCREEN - Notification Screen]`
 
-![img_9.png](img_9.png)
+![img_9.png](Images/img_9.png)
 
 ### Fraud Detection
 
-![img_11.png](img_11.png)
+![img_11.png](Images/img_11.png)
 
 ### Docker Containers
 
-![img_12.png](img_12.png)
+![img_12.png](Images/img_12.png)
 
 ### Oracle Database
 
 `Table Names`
 
-![img_13.png](img_13.png)
+![img_13.png](Images/img_13.png)
 
 
 `ACCOUNTS`
 
-![img_26.png](img_26.png)
+![img_26.png](Images/img_26.png)
 
 `AUDIT_LOG`
 
-![img_27.png](img_27.png)
+![img_27.png](Images/img_27.png)
 
 
 `BENEFICIARY`
 
-![img_28.png](img_28.png)
+![img_28.png](Images/img_28.png)
 
 
 `FRAUD_ALERT`
 
-![img_29.png](img_29.png)
+![img_29.png](Images/img_29.png)
 
 
 `NOTIFICATION`
 
-![img_30.png](img_30.png)
+![img_30.png](Images/img_30.png)
 
 
 `PAYMENT_REQUESTS`
 
-![img_31.png](img_31.png)
+![img_31.png](Images/img_31.png)
 
 
 `ROLES`
 
-![img_32.png](img_32.png)
+![img_32.png](Images/img_32.png)
 
 
 `TOKEN` (all these tokens will be revoked)
 
-![img_33.png](img_33.png)
+![img_33.png](Images/img_33.png)
 
 
 `TRANSACTION`
 
-![img_34.png](img_34.png)
+![img_34.png](Images/img_34.png)
 
 
 `USER_ROLES`
 
-![img_35.png](img_35.png)
+![img_35.png](Images/img_35.png)
 
 
 `USERS`
 
-![img_36.png](img_36.png)
+![img_36.png](Images/img_36.png)
 ---
 
 ## ⚙️ Installation
