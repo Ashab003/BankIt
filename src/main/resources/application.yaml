@@ -1,4 +1,8 @@
 spring:
+  config:
+    # Loads local secrets when running outside Docker (real environment variables take priority)
+    import: "optional:file:.env[.properties]"
+
   mail:
     host: smtp.gmail.com
     port: 587

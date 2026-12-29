@@ -15,8 +15,8 @@ services:
       - KAFKA_HOST=kafka-1
       - KAFKA_PORT=29092
       - REDIS_HOST=redis-1
-      - MAIL_PASSWORD=tnul ibuw dmsb epjo
-      - JWT_SECRET=4960137a1d03c27ead415d28fb5341f94567ac82a89d4c0be4ad9e73903a1bd3
+      - MAIL_PASSWORD=${MAIL_PASSWORD}
+      - JWT_SECRET=${JWT_SECRET}
     depends_on:
       oracle-db-1:
         condition: service_healthy   # waits for healthcheck to pass

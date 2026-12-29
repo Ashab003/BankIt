@@ -575,15 +575,6 @@ BankIt ships as a fully containerized stack. A **multi-stage Dockerfile** keeps 
 | `GET` | `/between?start=&end=` | Logs within a date range | 👑 |
 </details>
 
-<details>
-<summary><b>✉️ Email — <code>/api/mail</code></b></summary>
-
-| Method | Endpoint | Description | Auth |
-| :--- | :--- | :--- | :---: |
-| `POST` | `/sendMail` | Send a simple email | 🔓 |
-| `POST` | `/sendMailWithAttachment` | Send an email with an attachment | 🔓 |
-</details>
-
 > 📚 Full interactive documentation is available at **`/swagger-ui/index.html`** when the app is running.
 
 ---
@@ -717,7 +708,7 @@ cd Bankit
 
 The app reads secrets from environment variables (see [Environment Variables](#-environment-variables)). At minimum you need `JWT_SECRET`, `MAIL_PASSWORD`, and the `DB_*` values. When using Docker Compose these are already wired in `docker-compose.yml`.
 
-> 🔒 **Security note:** The repository currently contains sample credentials in `docker-compose.yml` and `application.yaml`. **Rotate these and inject real secrets via environment variables** before any non-local use.
+> 🔒 **Security note:** Copy `.env.example` to `.env` and set `MAIL_PASSWORD` and `JWT_SECRET` there; `.env` is ignored by git. The database passwords in `docker-compose.yml` and `application.yaml` are still sample values. **Change them** before any non-local use.
 
 ### 3. Run the full stack (recommended)
 
