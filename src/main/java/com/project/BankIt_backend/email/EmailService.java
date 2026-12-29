@@ -2,12 +2,14 @@ package com.project.BankIt_backend.email;
 
 import com.project.BankIt_backend.common.exception.EmailSendingException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class EmailService {
@@ -51,6 +53,7 @@ public class EmailService {
             javaMailSender.send(mailMessage);
 
         } catch (MailException ex) {
+            log.error("Failed to send OTP email", ex);
 
             throw new EmailSendingException(
                     "Unable to send OTP email."
