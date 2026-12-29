@@ -36,7 +36,6 @@ public class SpringSecurity {
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
-                                "/api/mail/**",
                                 "/actuator/**",
                                 "/api/auth/register-user",
                                 "api/auth/send-otp",
