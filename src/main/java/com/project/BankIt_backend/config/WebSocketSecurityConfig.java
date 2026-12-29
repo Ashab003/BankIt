@@ -54,7 +54,7 @@ public class WebSocketSecurityConfig implements WebSocketMessageBrokerConfigurer
                         String username = jwtService.extractUsername(token);
                         UserDetails userDetails = userDetailsService.loadUserByUsername(username);
 
-                        if (jwtService.isTokenValid(token, userDetails)) {
+                        if (jwtService.isTokenValid(token, userDetails) && jwtService.isTokenActive(token)) {
                             // 4. Create the Principal and assign it to the session!
                             UsernamePasswordAuthenticationToken authentication =
                                     new UsernamePasswordAuthenticationToken(userDetails,

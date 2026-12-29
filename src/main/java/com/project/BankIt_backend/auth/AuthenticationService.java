@@ -240,7 +240,7 @@ public class AuthenticationService {
         );
 
         userRepository.save(user);
-
+        revokeAllUserToken(user);
         auditLogService.logAction(
                 user,
                 AuditAction.PASSWORD_CHANGED,

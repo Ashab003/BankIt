@@ -5,10 +5,11 @@ import com.project.BankIt_backend.common.enums.AuditAction;
 import com.project.BankIt_backend.security.JwtService;
 import com.project.BankIt_backend.audit.AuditLogService;
 import com.project.BankIt_backend.user.UserService;
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.logout.LogoutHandler;
 import org.springframework.stereotype.Service;
@@ -22,7 +23,7 @@ import java.util.Date;
 public class LogoutService implements LogoutHandler {
 
     private final UserService userService;
-    private final RedisTemplate redisTemplate;
+    private final StringRedisTemplate redisTemplate;
     private final JwtService jwtService;
     private final AuditLogService auditLogService;
 
@@ -42,12 +43,16 @@ public class LogoutService implements LogoutHandler {
 
         String jwt = authHeader.substring(7);
 
-        Date expirationDate =
-                jwtService.extractExpiration(jwt);
+        Date expirationDate;
+        String username;
+        try {
+            expirationDate = jwtService.extractExpiration(jwt);
+            username = jwtService.extractUsername(jwt);
+        } catch (JwtException | IllegalArgumentException e) {
+            return;   // bad or expired token, nothing to log out
+        }
 
-        long remainingMillis =
-                expirationDate.getTime()
-                        - System.currentTimeMillis();
+        long remainingMillis = expirationDate.getTime() - System.currentTimeMillis();
 
         if(remainingMillis > 0){
             redisTemplate.opsForValue().set(
@@ -57,9 +62,6 @@ public class LogoutService implements LogoutHandler {
                     TimeUnit.MILLISECONDS
             );
         }
-
-        String username =
-                jwtService.extractUsername(jwt);
 
         User user =
                 userService.getUserByUsername(username);

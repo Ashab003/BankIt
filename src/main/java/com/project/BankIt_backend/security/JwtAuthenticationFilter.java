@@ -1,6 +1,8 @@
 package com.project.BankIt_backend.security;
 
 import com.project.BankIt_backend.auth.TokenRepository;
+import com.project.BankIt_backend.user.User;
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -58,7 +60,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         JwtToken = authHeader.substring(7); // bearer <token> //takes the string after "bearer", basically extracts the token
 
-        username = jwtService.extractUsername(JwtToken);
+        try {
+            username = jwtService.extractUsername(JwtToken);
+        } catch (JwtException | IllegalArgumentException e) {
+            filterChain.doFilter(request, response);   // continue as "not logged in"
+            return;
+        }
         //extracts username from the token
 
         //DEBUG PRINT
@@ -72,7 +79,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             // checking if it belongs this to this user, and
             // if it is in redis ,ig blacklisted token then not authorized
 
-            if (jwtService.isTokenValid(JwtToken, userDetails) && !jwtService.isTokenBlacklisted(JwtToken)) {
+            if (jwtService.isTokenValid(JwtToken, userDetails) && jwtService.isTokenActive(JwtToken)
+            && userDetails instanceof User user && "ACTIVE".equalsIgnoreCase(user.getStatus())) {
 
                 //if everything is valid create this and shove it in SecurityContextHolder
                 UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
