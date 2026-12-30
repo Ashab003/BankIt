@@ -21,6 +21,7 @@ import com.project.BankIt_backend.user.UserService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.CacheManager;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.stereotype.Service;
 
@@ -36,14 +37,13 @@ public class PaymentService {
     private final AccountRepository accountRepository;
     private final TransactionRepository transactionRepository;
     private final AuditLogService auditLogService;
-    private final CacheManager cacheManager;
     private final UserDetailsService userDetailsService;
     private final UserService userService;
     private final PaymentRequestRepository paymentRequestRepository;
     private final AccountService accountService;
     private final TransactionService transactionService;
     private final NotificationService notificationService;
-    private final TransactionEventProducer transactionEventProducer;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     //amount must be more than zero, with at most 2 decimals, and fit in NUMBER(18,2)
     private boolean isValidAmount(BigDecimal amount) {
@@ -202,7 +202,7 @@ public class PaymentService {
 
         //since transaction is done we pass all other things which are supposed to happen after transaction,
         // to Kafka to consume
-        transactionEventProducer.publishTransaction(
+        applicationEventPublisher.publishEvent(
                 TransactionCompletedEvent.builder()
                         .transactionId(transaction.getTransactionId())
                         .senderId(senderUser.getUserId())
@@ -212,10 +212,6 @@ public class PaymentService {
                         .notificationType(NotificationType.MONEY_RECEIVED)
                         .build()
         );
-
-        //as transaction has happened so cached data is old now so we remove the old data
-        evictUserCaches(senderUser);
-        evictUserCaches(receiverUser);
 
         return transaction;
     }
@@ -450,18 +446,6 @@ public class PaymentService {
         requestStatsResponseDTO.setRejectCount(rejectedCount);
 
         return  requestStatsResponseDTO;
-    }
-
-    //special one, it is handling the cache, preventing old data in cache
-    private void evictUserCaches(User user) {
-
-        cacheManager
-                .getCache("data_analytics")
-                .evict(user.getUserId());
-
-        cacheManager
-                .getCache("balance")
-                .evict(user.getUserId());
     }
 
     public List<OutgoingRequest_ResponseDTO> listOfOutgoingRequest(){
