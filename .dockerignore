@@ -8,6 +8,9 @@
 target/
 !target/*.jar
 
+# Frontend, it is not part of the backend image
+frontend/
+
 # Version control
 .git/
 .gitignore

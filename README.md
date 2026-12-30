@@ -4,7 +4,7 @@
 
 ### An event-driven digital banking platform
 
-*Secure money transfers, real-time fraud detection, payment requests, and audit-grade traceability — built on Spring Boot, Oracle, Kafka & Redis.*
+*Secure money transfers, real-time fraud detection, payment requests, and audit-grade traceability — built on Spring Boot, React, Oracle, Kafka & Redis.*
 
 <br/>
 
@@ -17,7 +17,7 @@
 
 ![JWT](https://img.shields.io/badge/Auth-JWT-000000?style=flat-square&logo=jsonwebtokens)
 ![Spring Security](https://img.shields.io/badge/Spring_Security-6DB33F?style=flat-square&logo=springsecurity&logoColor=white)
-![OutSystems](https://img.shields.io/badge/Frontend-OutSystems-D6482C?style=flat-square)
+![React](https://img.shields.io/badge/Frontend-React_+_TypeScript-0D47D9?style=flat-square&logo=react&logoColor=white)
 ![Swagger](https://img.shields.io/badge/API_Docs-OpenAPI_3-85EA2D?style=flat-square&logo=swagger&logoColor=black)
 ![WebSocket](https://img.shields.io/badge/Realtime-STOMP_WebSocket-010101?style=flat-square&logo=socketdotio&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)
@@ -28,7 +28,7 @@
 
 ## 📖 Overview
 
-**BankIt** is a digital banking backend that models the core of a real retail bank: users hold bank accounts, move money to one another, add beneficiaries, request payments, and receive real-time notifications — all while every sensitive action is audited and every transaction is silently screened for fraud.
+**BankIt** is a full-stack digital banking application that models the core of a real retail bank: users hold bank accounts, move money to one another, add beneficiaries, request payments, and receive real-time notifications — all while every sensitive action is audited and every transaction is silently screened for fraud.
 
 The system solves several problems that matter in real financial software:
 
@@ -40,12 +40,13 @@ The system solves several problems that matter in real financial software:
 | **Every action must be traceable** | A dedicated audit log records logins, transfers, password changes, registrations and more. |
 | **Sessions must be revocable** | JWTs are stateless, but logout blacklists the token in Redis until it naturally expires. |
 
-The **frontend is built in OutSystems** (`frontend/BankIt.oml`) and communicates with the Spring Boot backend purely over REST + WebSocket.
+The **frontend is a React + TypeScript web app** (`frontend/`) and communicates with the Spring Boot backend purely over REST + WebSocket.
 
 ---
 
 ## ✨ Features
 
+- 💻 **React Web App** — separate pages for customers and admins, works on desktop and phone
 - 🔐 **JWT Authentication** — stateless login with HMAC-SHA256 signed tokens (24h expiry)
 - 👥 **Role-Based Access Control** — `CUSTOMER` and `ADMIN` roles enforced via method-level security
 - 🏦 **Automatic Account Provisioning** — every new user gets an active INR bank account on registration
@@ -65,7 +66,7 @@ The **frontend is built in OutSystems** (`frontend/BankIt.oml`) and communicates
 - ⚡ **Redis Caching** — cached balances & analytics, cleared after every transfer
 - 📚 **OpenAPI / Swagger UI** — self-documenting REST API
 - 🩺 **Spring Boot Actuator** — health & metrics endpoints
-- 🐳 **Dockerized** — one-command spin-up of the entire stack (app + Oracle + Kafka + Redis + Zookeeper)
+- 🐳 **Dockerized** — one-command spin-up of the whole backend (app + Oracle + Kafka + Redis + Zookeeper)
 
 ---
 
@@ -74,7 +75,7 @@ The **frontend is built in OutSystems** (`frontend/BankIt.oml`) and communicates
 | Layer | Technology |
 | :--- | :--- |
 | **Backend** | Java 26 · Spring Boot 3.5.14 · Spring Web · Spring Data JPA (Hibernate) |
-| **Frontend** | OutSystems (`BankIt.oml`) |
+| **Frontend** | React 19 · TypeScript · Vite · React Router · STOMP.js |
 | **Database** | Oracle Database XE (`ojdbc11`, Oracle dialect) |
 | **Messaging** | Apache Kafka (Confluent 7.4.4) + Zookeeper |
 | **Caching / In-Memory** | Redis (Spring Data Redis) |
@@ -94,7 +95,7 @@ The **frontend is built in OutSystems** (`frontend/BankIt.oml`) and communicates
 BankIt follows a **layered, event-driven architecture**. The synchronous request path is kept lean — validation, balance movement and persistence — while everything that can happen *after* a transaction (fraud screening, notifications) is offloaded to Kafka consumers.
 
 ```
-OutSystems Frontend
+React Frontend
         │  (REST / WebSocket)
         ▼
    REST Controllers        ──►  Swagger / OpenAPI
@@ -124,7 +125,7 @@ OutSystems Frontend
 ```mermaid
 flowchart TD
     subgraph Client
-        FE["🖥️ OutSystems Frontend<br/>(BankIt.oml)"]
+        FE["🖥️ React Frontend<br/>(TypeScript + Vite)"]
     end
 
     subgraph Backend["☕ Spring Boot Backend"]
@@ -165,11 +166,21 @@ The codebase is organized by **feature / bounded context** (each domain owns its
 
 ```
 BankIt/
-├── docker-compose.yml            # App + Oracle + Kafka + Zookeeper + Redis
+├── docker-compose.yml            # Backend + Oracle + Kafka + Zookeeper + Redis
 ├── Dockerfile                    # Multi-stage build (Maven → JRE Alpine)
 ├── pom.xml                       # Maven dependencies
 ├── frontend/
-│   └── BankIt.oml                # OutSystems frontend application
+│   ├── src/
+│   │   ├── api/                  # Every call to the backend
+│   │   ├── components/           # Parts used by more than one page
+│   │   ├── context/              # Login, live notifications, pop-up messages
+│   │   ├── hooks/                # Loading data, idempotency keys
+│   │   ├── pages/                # One file per page, admin pages in admin/
+│   │   ├── utils/                # Formatting and form checks
+│   │   ├── types.ts              # The shapes of the backend's data
+│   │   └── styles.css            # The whole theme
+│   ├── package.json              # Libraries and commands
+│   └── vite.config.ts            # Dev server, passes /api and /ws to the backend
 └── src/main/
     ├── resources/
     │   ├── application.yaml       # Central configuration (env-driven)
@@ -222,6 +233,23 @@ BankIt/
 | `common` | Shared enums and centralized exception handling |
 
 </details>
+
+---
+
+## 💻 Frontend
+
+A **React + TypeScript** single-page app, built with Vite and styled with plain CSS.
+
+| Who | Pages |
+| :--- | :--- |
+| **Everyone** | Login · Sign up · Forgot password · Notifications · Profile & change password |
+| **Customer** | Home · Send money · Payment requests · Beneficiaries · Transactions · Statements |
+| **Admin** | Accounts (deposit, withdraw, freeze) · Users · Fraud alerts · Audit logs |
+
+- **Login:** the JWT is kept in `sessionStorage`, so it survives a page refresh and is gone when the tab is closed. When the backend no longer accepts it, the user is sent back to the login page.
+- **Roles:** pages are shown by role, and the backend checks the role again on every request.
+- **Safe payments:** every transfer, deposit and withdrawal is sent with an `Idempotency-Key`, so trying again after a lost connection does not pay twice.
+- **Live updates:** a STOMP WebSocket connection shows new notifications right away and refreshes the open page.
 
 ---
 
@@ -456,7 +484,7 @@ Defined in `RedisConfig` using a `RedisCacheManager` with JSON serialization:
 
 ## 🐳 Docker
 
-BankIt ships as a fully containerized stack. A **multi-stage Dockerfile** keeps the runtime image small:
+The BankIt backend ships as a fully containerized stack. The frontend is started separately (see [Installation](#️-installation)). A **multi-stage Dockerfile** keeps the runtime image small:
 
 - **Stage 1 (build):** `maven:3.9.16-eclipse-temurin-26` — caches dependencies, then builds the JAR (`-DskipTests`).
 - **Stage 2 (runtime):** `eclipse-temurin:26-jre-alpine` — runs only the packaged JAR, exposing port `8080`.
@@ -603,54 +631,13 @@ BankIt ships as a fully containerized stack. A **multi-stage Dockerfile** keeps 
 
 ---
 
-## 🖼️ Screenshots
+## 🖼️ Backend Screenshots
 
-### Dashboard
-![img_5.png](Images/img_5.png)
+### Fraud Alerts
 
-### Send Money
-![img.png](Images/img.png)
-![img_1.png](Images/img_1.png)
+![Rows of the FRAUD_ALERT table](Images/img_11.png)
 
-### Beneficiaries
-![img_2.png](Images/img_2.png)
-![img_3.png](Images/img_3.png)
-![img_4.png](Images/img_4.png)
-
-`Sending Money to Beneficiary`
-
-![img_10.png](Images/img_10.png)
-
-### Payment Requests
-`User A requesting to User B screen`
-
-![img_6.png](Images/img_6.png)
-
-`User B accepting request from User A`
-
-![img_7.png](Images/img_7.png)
-
-`User B rejecting request from User A`
-
-![img_8.png](Images/img_8.png)
-
-### Notifications
-![img_9.png](Images/img_9.png)
-
-### Fraud Detection
-
-![img_11.png](Images/img_11.png)
-
-### Docker Containers
-
-![img_12.png](Images/img_12.png)
-
-### Oracle Database
-
-`Table Names`
-
-![img_13.png](Images/img_13.png)
-
+### Oracle Tables
 
 `ACCOUNTS`
 
@@ -686,7 +673,7 @@ BankIt ships as a fully containerized stack. A **multi-stage Dockerfile** keeps 
 ![img_32.png](Images/img_32.png)
 
 
-`TOKEN` (all these tokens will be revoked)
+`TOKEN`
 
 ![img_33.png](Images/img_33.png)
 
@@ -704,15 +691,16 @@ BankIt ships as a fully containerized stack. A **multi-stage Dockerfile** keeps 
 `USERS`
 
 ![img_36.png](Images/img_36.png)
+
 ---
 
 ## ⚙️ Installation
 
 ### Prerequisites
 
-- **Docker** & **Docker Compose** (recommended path — brings up everything)
+- **Docker** & **Docker Compose** (recommended path — brings up the whole backend)
 - *Or*, for local (non-Docker) runs: **JDK 26**, **Maven**, and locally running **Oracle XE**, **Redis**, **Kafka + Zookeeper**
-- An **OutSystems** environment to open/publish `frontend/BankIt.oml`
+- **Node.js 22.12+** for the frontend
 
 ### 1. Clone the repository
 
@@ -727,7 +715,7 @@ The app reads secrets from environment variables (see [Environment Variables](#-
 
 > 🔒 **Security note:** All secrets live in `.env`, which is ignored by git. Never commit it.
 
-### 3. Run the full stack (recommended)
+### 3. Run the backend with Docker (recommended)
 
 ```bash
 docker compose up --build
@@ -742,16 +730,25 @@ This builds the app image and starts Oracle, Redis, Kafka, Zookeeper and BankIt.
 ./mvnw spring-boot:run   # reads the secrets from .env
 ```
 
-### 5. Frontend
+### 5. Run the frontend
 
-Open `frontend/BankIt.oml` in **OutSystems Service Studio** and publish it, pointing its REST integrations at `http://<backend-host>:8080`.
+With the backend running, open a second terminal:
 
-> The `.oml` is a compiled OutSystems artifact; exact screen wiring must be inspected inside Service Studio and cannot be determined from this repository's source alone.
+```bash
+cd frontend
+npm install     # only the first time
+npm run dev
+```
+
+Then open `http://localhost:5173`. The dev server passes `/api` and `/ws` on to `http://localhost:8080`; set `BACKEND_URL` to use another address.
+
+> `npm run build` creates the production files in `frontend/dist`. The web server that hosts them must also pass `/api` and `/ws` to the backend, and answer every other path with `index.html`.
 
 ### 6. Access the app
 
 | Service | URL |
 | :--- | :--- |
+| Web app | `http://localhost:5173` |
 | REST API | `http://localhost:8080` |
 | Swagger UI | `http://localhost:8080/swagger-ui/index.html` |
 | Actuator health | `http://localhost:8080/actuator/health` |
@@ -780,7 +777,7 @@ Open `frontend/BankIt.oml` in **OutSystems Service Studio** and publish it, poin
 ## 🚀 Running with Docker
 
 ```bash
-# Build images and start the entire stack in the foreground
+# Build images and start the whole backend in the foreground
 docker compose up --build
 
 # Start in the background
@@ -809,7 +806,7 @@ The `bankit-app` container will hold until Oracle passes its healthcheck, so the
 - 🤖 **ML-based fraud detection** — augment the rule engine with anomaly-detection models
 - 📈 **Analytics dashboard** — richer admin-side fraud & transaction analytics
 - 🔄 **Kafka KRaft mode** — drop Zookeeper in favor of KRaft
-- 📱 **Native mobile app** — complement the OutSystems web frontend
+- 📱 **Native mobile app** — next to the React web app
 - 🚦 **Rate limiting** — protect auth and transfer endpoints
 - ⚙️ **CI/CD pipeline** — automated build, test and image publishing
 - ☸️ **Kubernetes deployment** — Helm charts for scalable orchestration
@@ -863,7 +860,7 @@ SOFTWARE.
 
 <div align="center">
 
-**Built with ☕ Spring Boot · 🛢️ Oracle · 📨 Kafka · ⚡ Redis · 🐳 Docker**
+**Built with ☕ Spring Boot · 💻 React · 🛢️ Oracle · 📨 Kafka · ⚡ Redis · 🐳 Docker**
 
 ⭐ *If you find this project useful, consider giving it a star!*
 

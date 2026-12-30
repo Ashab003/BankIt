@@ -122,6 +122,7 @@ public class TransactionService {
         boolean sentByMe = sender.getUsername().equals(currentUsername);
 
         return new MyTransactionResponseDTO(
+                transaction.getTransactionId(),
                 transaction.getReceiverAccount().getUser().getFullName(),
                 transaction.getAmount(),
                 transaction.getTransactionDate(),

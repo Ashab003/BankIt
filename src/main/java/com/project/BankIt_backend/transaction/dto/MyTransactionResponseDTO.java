@@ -10,6 +10,7 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @NoArgsConstructor
 public class MyTransactionResponseDTO {
+    private Long transactionId;
     private String receiverUsername;
     private BigDecimal amount;
     private LocalDateTime localDateTime;
