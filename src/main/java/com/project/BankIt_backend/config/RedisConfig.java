@@ -1,6 +1,5 @@
 package com.project.BankIt_backend.config;
 
-import org.springframework.boot.autoconfigure.cache.CacheProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.cache.RedisCacheConfiguration;
@@ -36,7 +35,6 @@ public class RedisConfig {
 
         specificConfigs.put("data_analytics", defaultConfig.entryTtl(Duration.ofMinutes(20)));
         specificConfigs.put("balance", defaultConfig.entryTtl(Duration.ofMinutes(20)));
-        specificConfigs.put("user_details", defaultConfig.entryTtl(Duration.ofMinutes(30)));
         return RedisCacheManager.builder(connectionFactory)
                 .cacheDefaults(defaultConfig)
                 .withInitialCacheConfigurations(specificConfigs)

@@ -8,7 +8,6 @@ import com.project.BankIt_backend.common.enums.AuditAction;
 import com.project.BankIt_backend.common.exception.AccountNotFoundException;
 import com.project.BankIt_backend.common.exception.InvalidRequestException;
 import com.project.BankIt_backend.user.UserRepository;
-import com.project.BankIt_backend.user.UserService;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.PersistenceContext;
@@ -22,7 +21,6 @@ import java.math.BigDecimal;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -41,9 +39,6 @@ public class AccountService {
 
     @Autowired
     private AuditLogService auditLogService;
-    @Autowired
-    private UserService userService;
-
     @Autowired
     private PasswordEncoder passwordEncoder;
 
@@ -83,15 +78,6 @@ public class AccountService {
         return accountNo;
     }
 
-    public Optional<Account> getDetails(String accountNo){
-        return Optional.of(
-                accountRepository.findByAccountNo(accountNo)
-                        .orElseThrow(
-                                () -> new AccountNotFoundException("Account with this Id not found")
-                        )
-        );
-    }
-
     @Cacheable(
             value = "balance",
             key = "#userId"
@@ -110,12 +96,6 @@ public class AccountService {
         return new BalanceResponseDTO(
                 totalBalance
         );
-    }
-
-    public BigDecimal getCurrentBalance(String accountNo){
-        Account account = accountRepository.findByAccountNo(accountNo)
-                .orElseThrow(() -> new AccountNotFoundException("Account not found"));
-        return account.getBalance();
     }
 
     //locks both accounts until the transaction ends, so two transfers can never use the same balance.

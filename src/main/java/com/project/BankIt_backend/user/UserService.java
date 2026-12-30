@@ -10,9 +10,7 @@ import com.project.BankIt_backend.common.enums.AuditAction;
 import com.project.BankIt_backend.audit.AuditLogService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
-import org.springframework.cache.CacheManager;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -23,9 +21,7 @@ import java.util.List;
 public class UserService {
 
     private final UserRepository userRepository;
-    private final PasswordEncoder passwordEncoder;
     private final AuditLogService auditLogService;
-    private final CacheManager cacheManager;
 
     public User getUserById(Long id){
         return userRepository.findByUserId(id).orElseThrow(
@@ -87,40 +83,6 @@ public class UserService {
 
     private boolean hasText(String text) {
         return text != null && !text.isBlank();
-    }
-
-    public void changePassword(Long id, String oldPassword, String newPassword){
-        User user = getUserById(id);
-
-        if (!passwordEncoder.matches(oldPassword, user.getPassword())) {
-            throw new RuntimeException("Old password is incorrect");
-        }
-
-        String encodedPassword = passwordEncoder.encode(newPassword);
-
-        user.setPassword(encodedPassword);
-
-        userRepository.save(user);
-
-        cacheManager.getCache("user_details")
-                .evict(user.getUsername());
-
-        auditLogService.logAction(
-                user,
-                AuditAction.PASSWORD_CHANGED,
-                LocalDateTime.now(),
-                "Password changed successfully"
-        );
-    }
-
-    public void deactivateUser(Long id){
-        User user = getUserById(id);
-
-        user.setStatus("NOT_ACTIVE");
-        userRepository.save(user);
-
-        cacheManager.getCache("user_details")
-                .evict(user.getUsername());
     }
 
     public List<UserResponseDTO> getAllUsers() {

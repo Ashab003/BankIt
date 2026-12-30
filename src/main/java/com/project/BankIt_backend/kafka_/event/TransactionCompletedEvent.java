@@ -1,10 +1,8 @@
 package com.project.BankIt_backend.kafka_.event;
 
 import com.project.BankIt_backend.common.enums.NotificationType;
-import com.project.BankIt_backend.user.User;
 import lombok.*;
 
-import java.math.BigDecimal;
 
 @Builder
 @Getter

@@ -1,6 +1,5 @@
 package com.project.BankIt_backend.security;
 
-import com.project.BankIt_backend.auth.TokenRepository;
 import com.project.BankIt_backend.user.User;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
@@ -27,7 +26,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
     private final UserDetailsService userDetailsService;
-    private final TokenRepository tokenRepository;
 
     @Override
     protected void doFilterInternal(

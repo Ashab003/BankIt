@@ -17,7 +17,6 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.List;
 
 
 /*
@@ -39,24 +38,6 @@ TRANSACTIONDATE            TIMESTAMP(6)
 @RequiredArgsConstructor
 public class TransactionService {
     private final TransactionRepository transactionRepository;
-
-    public List<MyTransactionResponseDTO> getAllTransactions() {
-        String username = SecurityContextHolder
-                .getContext()
-                .getAuthentication()
-                .getName();
-
-
-        return transactionRepository
-                .findBySenderAccount_User_UsernameOrReceiverAccount_User_Username(
-                        username,
-                        username
-                )
-                .stream()
-                .map(transaction -> convertToMyTrTDTO(transaction, username))
-                .toList();
-
-    }
 
     //for pagination in front-end
     public PaginatedTransactionResponseDTO getAllTransactions(

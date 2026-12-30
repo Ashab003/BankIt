@@ -2,7 +2,7 @@
 
 # 🏦 BankIt
 
-### A production-grade, event-driven digital banking platform
+### An event-driven digital banking platform
 
 *Secure money transfers, real-time fraud detection, payment requests, and audit-grade traceability — built on Spring Boot, Oracle, Kafka & Redis.*
 
@@ -28,15 +28,15 @@
 
 ## 📖 Overview
 
-**BankIt** is a full-stack digital banking backend that models the core of a real retail bank: users hold bank accounts, move money to one another, add beneficiaries, request payments, and receive real-time notifications — all while every sensitive action is audited and every transaction is silently screened for fraud.
+**BankIt** is a digital banking backend that models the core of a real retail bank: users hold bank accounts, move money to one another, add beneficiaries, request payments, and receive real-time notifications — all while every sensitive action is audited and every transaction is silently screened for fraud.
 
 The system solves several problems that matter in real financial software:
 
 | Problem | How BankIt solves it |
 | :--- | :--- |
-| **Money movement must be atomic and safe** | Transfers run inside a single `@Transactional` unit that validates, debits, credits, and records the transaction together. |
+| **Money movement must be atomic and safe** | Transfers run inside a single `@Transactional` unit that locks both accounts, validates, debits, credits, and records the transaction together. An optional `Idempotency-Key` header makes sure a repeated request is paid only once. |
 | **Fraud must be caught without slowing users down** | Fraud analysis runs **asynchronously** via Kafka *after* the transaction commits, so the user gets an instant response while a separate consumer screens the transaction against four rules. |
-| **Reads must stay fast under load** | Redis caches balances, dashboard analytics, and user details, with targeted cache eviction on every transfer. |
+| **Reads must stay fast under load** | Redis caches balances and dashboard analytics, with targeted cache eviction on every transfer. |
 | **Every action must be traceable** | A dedicated audit log records logins, transfers, password changes, registrations and more. |
 | **Sessions must be revocable** | JWTs are stateless, but logout blacklists the token in Redis until it naturally expires. |
 
@@ -49,17 +49,20 @@ The **frontend is built in OutSystems** (`frontend/BankIt.oml`) and communicates
 - 🔐 **JWT Authentication** — stateless login with HMAC-SHA256 signed tokens (24h expiry)
 - 👥 **Role-Based Access Control** — `CUSTOMER` and `ADMIN` roles enforced via method-level security
 - 🏦 **Automatic Account Provisioning** — every new user gets an active INR bank account on registration
-- 💸 **Money Transfer** — atomic, validated peer-to-peer transfers by phone number or email
-- 📨 **Payment Requests** — request money from other users; approve / reject workflow
-- 👨‍👩‍👦 **Beneficiary Management** — add, search, view and remove saved payees
-- 🚨 **Fraud Detection** — asynchronous rule engine (high-value, rapid transfers, account draining, unusual amounts)
+- 💸 **Money Transfer** — atomic, validated peer-to-peer transfers by phone number or email, safe to retry with an `Idempotency-Key`
+- 🏧 **Cash Deposits & Withdrawals** — recorded by admins and shown in history and statements
+- 🧊 **Account Freeze** — admins can freeze and unfreeze an account
+- 🙍 **Profile Management** — users can update their name, phone and email
+- 📨 **Payment Requests** — request money from other users; approve / reject / cancel workflow
+- 👨‍👩‍👦 **Beneficiary Management** — add, search, view, nickname and remove saved payees
+- 🚨 **Fraud Detection** — asynchronous rule engine (high-value, rapid transfers, account draining, unusual amounts) with admin alerts and review
 - 🔔 **Real-Time Notifications** — Kafka-driven notifications delivered live over STOMP WebSockets
 - 📊 **Dashboard Analytics** — total balance, transaction count, money sent/received, beneficiary count
 - 🧾 **PDF Account Statements** — date-ranged statements rendered from HTML to PDF
 - 📝 **Audit Logging** — full trail of security- and money-sensitive actions (admin-only access)
 - 🔑 **OTP Password Reset** — email-based OTP with Redis-backed expiry & cooldown
 - 🚪 **Token Blacklisting** — logout invalidates JWTs via Redis until expiry
-- ⚡ **Redis Caching** — cached balances, analytics & user details with smart eviction
+- ⚡ **Redis Caching** — cached balances & analytics, cleared after every transfer
 - 📚 **OpenAPI / Swagger UI** — self-documenting REST API
 - 🩺 **Spring Boot Actuator** — health & metrics endpoints
 - 🐳 **Dockerized** — one-command spin-up of the entire stack (app + Oracle + Kafka + Redis + Zookeeper)
@@ -74,11 +77,11 @@ The **frontend is built in OutSystems** (`frontend/BankIt.oml`) and communicates
 | **Frontend** | OutSystems (`BankIt.oml`) |
 | **Database** | Oracle Database XE (`ojdbc11`, Oracle dialect) |
 | **Messaging** | Apache Kafka (Confluent 7.4.4) + Zookeeper |
-| **Caching / In-Memory** | Redis (Spring Data Redis + Spring Session) |
+| **Caching / In-Memory** | Redis (Spring Data Redis) |
 | **Authentication** | Spring Security · JWT (`jjwt` 0.11.5, HS256) |
 | **Realtime** | Spring WebSocket · STOMP · SockJS |
 | **Email** | Spring Boot Starter Mail (Gmail SMTP) |
-| **PDF / Templating** | OpenHTMLtoPDF · Thymeleaf · jsoup |
+| **PDF / Templating** | OpenHTMLtoPDF (HTML template) |
 | **API Docs** | SpringDoc OpenAPI 3 (Swagger UI) |
 | **Monitoring** | Spring Boot Actuator |
 | **Containerization** | Docker (multi-stage) · Docker Compose |
@@ -97,7 +100,7 @@ OutSystems Frontend
    REST Controllers        ──►  Swagger / OpenAPI
         │
         ▼
-   Service Layer  ◄────────►  Redis (cache: balance, analytics, user details)
+   Service Layer  ◄────────►  Redis (cache: balance, analytics)
         │
         ▼
    JPA Repositories
@@ -112,9 +115,9 @@ OutSystems Frontend
         └──►  Notification Consumer      ──►  NOTIFICATION table + WebSocket push
 ```
 
-**Where Redis fits:** Redis is a first-class citizen — it caches expensive reads (balance, dashboard analytics, user details), stores OTPs and reset sessions with TTLs, and holds blacklisted JWTs after logout.
+**Where Redis fits:** Redis is a first-class citizen — it caches expensive reads (balance, dashboard analytics), stores OTPs and reset sessions with TTLs, and holds blacklisted JWTs after logout.
 
-**Where Kafka fits:** After a money transfer commits, the `PaymentService` publishes a `TransactionCompletedEvent` to the `transaction-events` topic. Two independent consumer groups react to it — one runs fraud detection, the other creates and pushes notifications — fully decoupled from the transfer request.
+**Where Kafka fits:** After a money transfer commits, `TransferCompletedListener` publishes a `TransactionCompletedEvent` to the `transaction-events` topic. Two independent consumer groups react to it — one runs fraud detection, the other creates and pushes notifications — fully decoupled from the transfer request.
 
 ### System Diagram
 
@@ -170,7 +173,7 @@ BankIt/
 └── src/main/
     ├── resources/
     │   ├── application.yaml       # Central configuration (env-driven)
-    │   └── templates/            # Thymeleaf templates (PDF statement)
+    │   └── templates/            # HTML template (PDF statement)
     └── java/com/project/BankIt_backend/
         ├── auth/                 # Login, register, OTP, logout, JWT tokens
         ├── security/             # JWT service, filter, Spring Security config
@@ -184,13 +187,13 @@ BankIt/
         ├── audit/                # Audit logging (admin-visible trail)
         ├── dashboard/            # Aggregated analytics
         ├── statement/            # PDF statement generation
-        ├── email/                # SMTP email (OTP, attachments)
+        ├── email/                # SMTP email (OTP)
         ├── kafka_/               # Producer, consumers, topics, events
         │   ├── producer/
         │   ├── consumer/
         │   ├── config/
         │   └── event/
-        ├── config/               # Redis, WebSocket configuration
+        ├── config/               # Redis, WebSocket, first-start setup
         └── common/
             ├── enums/            # AuditAction, FraudRule, NotificationType, ...
             └── exception/        # Domain exceptions + global handler
@@ -203,19 +206,19 @@ BankIt/
 | :--- | :--- |
 | `auth` | Registration, login, JWT issuance, logout (token blacklisting), OTP flow, password reset |
 | `security` | `JwtService` (sign/verify), `JwtAuthenticationFilter`, `SpringSecurity` filter chain, `ApplicationConfig` |
-| `user` | `User` (implements `UserDetails`) & `Role` entities, admin user operations |
-| `account` | Account entity, auto-provisioning, balance retrieval (cached) |
+| `user` | `User` (implements `UserDetails`) & `Role` entities, profile and admin user operations |
+| `account` | Account entity, auto-provisioning, balance retrieval (cached), admin freeze and cash endpoints |
 | `transaction` | Transaction entity, paginated history, single-transaction lookup |
-| `payment` | `PaymentService` — the atomic transfer engine + payment-request lifecycle |
-| `beneficiary` | Add / search / list / remove beneficiaries |
+| `payment` | `PaymentService` — the atomic transfer engine + payment-request lifecycle, deposits & withdrawals |
+| `beneficiary` | Add / search / list / nickname / remove beneficiaries |
 | `notification` | Notification persistence, unread counts, WebSocket delivery |
-| `fraud_detection` | `FraudDetectionService` — four fraud rules + `FraudAlert` persistence |
+| `fraud_detection` | `FraudDetectionService` — four fraud rules + `FraudAlert` persistence, `FraudAlertService` — admin review |
 | `audit` | `AuditLogService` + admin-only query endpoints |
 | `dashboard` | Cached aggregation of balance, counts, money in/out |
 | `statement` | Date-ranged PDF statement generation |
-| `email` | Gmail SMTP integration (OTP + attachments) |
+| `email` | Gmail SMTP integration (OTP) |
 | `kafka_` | Event producer, fraud & notification consumers, topic config, event DTO |
-| `config` | `RedisConfig` (cache manager + TTLs), `WebSocketConfig`, `WebSocketSecurityConfig` |
+| `config` | `RedisConfig` (cache manager + TTLs), `WebSocketConfig`, `WebSocketSecurityConfig`, `DataInitializer` (roles, bank cash account, first admin) |
 | `common` | Shared enums and centralized exception handling |
 
 </details>
@@ -224,7 +227,7 @@ BankIt/
 
 ## 🗄️ Database
 
-BankIt uses **Oracle** with Hibernate `ddl-auto: update`, so tables are created/updated automatically from the JPA entities. The following core tables were discovered in the entity classes:
+BankIt uses **Oracle** with Hibernate `ddl-auto: update`, so tables are created/updated automatically from the JPA entities. The core tables are:
 
 | Table | Purpose | Key Relationships |
 | :--- | :--- | :--- |
@@ -232,7 +235,8 @@ BankIt uses **Oracle** with Hibernate `ddl-auto: update`, so tables are created/
 | `ROLES` | System roles (`CUSTOMER`, `ADMIN`) | ↔ `USERS` |
 | `USER_ROLES` | Join table linking users to roles | `USERS` ↔ `ROLES` |
 | `ACCOUNTS` | Bank accounts (balance, currency, status) | → `USERS` (many-to-one) |
-| `TRANSACTION` | Completed money transfers | → `ACCOUNTS` (sender & receiver) |
+| `TRANSACTION` | Completed transfers, deposits and withdrawals | → `ACCOUNTS` (sender & receiver) |
+| `TRANSFER_KEYS` | Used idempotency keys, so a repeated transfer is paid once | user ID, transaction ID |
 | `BENEFICIARY` | Saved payees | → `USERS`, → `ACCOUNTS` |
 | `PAYMENT_REQUESTS` | Money requests between users | → `USERS` (requester & requestedFrom) |
 | `NOTIFICATION` | In-app notifications | → `USERS` (sender & receiver) |
@@ -355,20 +359,22 @@ The transfer is the heart of BankIt. `PaymentService.performTransfer()` runs ins
 **What happens on a transfer:**
 
 1. **Resolve parties** — current user is the sender; recipient resolved by phone/email.
-2. **Validation** — sender account exists & is `ACTIVE`; amount > 0; sufficient balance; receiver exists & is `ACTIVE`; sender ≠ receiver.
+2. **Lock & validation** — both accounts are locked, then checked: an `Idempotency-Key` that was already used returns the first result; sender account exists & is `ACTIVE`; amount > 0; sufficient balance; receiver exists & is `ACTIVE`; sender ≠ receiver.
 3. **Balance movement** — debit sender, credit receiver, persist both accounts.
 4. **Transaction record** — a `TRANSACTION` row is created with a reference number.
 5. **Audit log** — a `MONEY_TRANSFERRED` entry is written.
-6. **Kafka event** — a `TransactionCompletedEvent` is published to `transaction-events`.
+6. **Commit** — everything above is saved together, or not at all.
 7. **Cache eviction** — `balance` and `data_analytics` caches are evicted for **both** users.
-8. **Response** — the transaction details are returned to the caller immediately.
+8. **Kafka event** — a `TransactionCompletedEvent` is published to `transaction-events`.
+9. **Response** — the transaction details are returned to the caller.
 
 Downstream, **asynchronously**: the fraud consumer screens the transaction, and the notification consumer creates + pushes a notification.
 
 ```mermaid
 flowchart TD
     Start([POST /api/payment/transfer]) --> Resolve[Resolve sender & receiver]
-    Resolve --> V{Validation}
+    Resolve --> Lock[Lock both accounts]
+    Lock --> V{Validation}
     V -->|Sender inactive| E1[/AccountInactiveException/]
     V -->|Amount ≤ 0| E2[/InvalidTransferAmountException/]
     V -->|Insufficient funds| E3[/InsufficientBalanceException/]
@@ -376,9 +382,10 @@ flowchart TD
     V -->|✅ Valid| Debit[Debit sender · Credit receiver]
     Debit --> Save[(Save accounts + TRANSACTION)]
     Save --> Audit[Write MONEY_TRANSFERRED audit log]
-    Audit --> Publish[[Publish TransactionCompletedEvent → Kafka]]
-    Publish --> Evict[Evict balance & analytics caches]
-    Evict --> Resp([Return TransactionResponseDTO])
+    Audit --> Commit[(Commit)]
+    Commit --> Evict[Evict balance & analytics caches]
+    Evict --> Publish[[Publish TransactionCompletedEvent → Kafka]]
+    Publish --> Resp([Return TransactionResponseDTO])
 
     Publish -.async.-> Fraud[🚨 Fraud Detection Consumer]
     Publish -.async.-> Notif[🔔 Notification Consumer]
@@ -390,7 +397,7 @@ flowchart TD
 
 ## 📨 Kafka
 
-Kafka decouples the **write path** from **side effects**, so fraud screening and notifications never block or slow down a money transfer.
+Kafka decouples the **write path** from **side effects**, so fraud screening and notifications run outside the money transfer. If Kafka is down, the transfer still succeeds after a short wait (up to 5 seconds), but its fraud check and notification are skipped.
 
 | Aspect | Detail |
 | :--- | :--- |
@@ -428,7 +435,7 @@ Redis serves **four distinct roles** in BankIt:
 
 | Use Case | Detail |
 | :--- | :--- |
-| **Application caching** | Balances, dashboard analytics and user details cached via `@Cacheable` |
+| **Application caching** | Balances and dashboard analytics cached via `@Cacheable` |
 | **JWT blacklist** | On logout, the token is stored as `BLACKLISTED` with a TTL equal to its remaining lifetime; the auth filter rejects any blacklisted token |
 | **OTP storage** | Password-reset OTPs stored with a 5-minute TTL, plus a 30-second resend cooldown key |
 | **Reset sessions** | After OTP verification, a `reset-session` key (5-min TTL) authorizes the actual password change |
@@ -441,10 +448,9 @@ Defined in `RedisConfig` using a `RedisCacheManager` with JSON serialization:
 | :--- | :--- | :--- |
 | `balance` | 20 minutes | `AccountService.getBalance()` |
 | `data_analytics` | 20 minutes | `DashboardService.getDashboard()` |
-| `user_details` | 30 minutes | `AuthenticationService.loadUserByUsername()` |
 | *(default)* | 1 hour | any other cache |
 
-**Cache eviction:** On every money transfer, `PaymentService` explicitly evicts the `balance` and `data_analytics` caches for **both** sender and receiver, guaranteeing users never see stale balances or analytics after a transaction.
+**Cache eviction:** After every transfer, deposit or withdrawal commits, `TransferCompletedListener` evicts the `balance` and `data_analytics` caches for **both** sides, so users see the new balance right away.
 
 ---
 
@@ -460,7 +466,7 @@ BankIt ships as a fully containerized stack. A **multi-stage Dockerfile** keeps 
 | Container | Image | Port(s) | Role |
 | :--- | :--- | :--- | :--- |
 | `bankit-app` | *built from Dockerfile* | `8080` | Spring Boot application |
-| `oracle-db-1` | `gvenzl/oracle-xe` | `1521` | Oracle database (with healthcheck) |
+| `oracle-db-1` | `gvenzl/oracle-xe` | `1522` → `1521` | Oracle database (with healthcheck) |
 | `redis-1` | `redis:latest` | `6379` | Cache / blacklist / OTP store |
 | `zookeeper-1` | `confluentinc/cp-zookeeper:7.4.4` | `2181` | Kafka coordination |
 | `kafka-1` | `confluentinc/cp-kafka:7.4.4` | `9092` | Event streaming |
@@ -469,7 +475,7 @@ BankIt ships as a fully containerized stack. A **multi-stage Dockerfile** keeps 
 
 **Startup ordering:** `bankit-app` uses `depends_on` with `condition: service_healthy` on Oracle (waiting for the DB healthcheck to pass) and `service_started` on Kafka and Redis, so the app only boots once its dependencies are ready.
 
-> **Volumes:** The current `docker-compose.yml` does not declare named volumes — database state lives inside the Oracle container's writable layer. Adding a persistent volume for Oracle is listed under [Future Improvements](#-future-improvements).
+> **Volumes:** Oracle data is stored in the named volume `oracle-data`, so it survives `docker compose down` and container recreation. `docker compose down -v` deletes it.
 
 ---
 
@@ -501,7 +507,7 @@ BankIt ships as a fully containerized stack. A **multi-stage Dockerfile** keeps 
 
 | Method | Endpoint | Description | Auth |
 | :--- | :--- | :--- | :---: |
-| `GET` | `/{userId}` | List accounts for a user | 🔓 |
+| `GET` | `/{userId}` | List my own accounts | 🔒 |
 | `GET` | `/balance` | Total balance of the current user (cached) | 🔒 |
 </details>
 
@@ -510,14 +516,14 @@ BankIt ships as a fully containerized stack. A **multi-stage Dockerfile** keeps 
 
 | Method | Endpoint | Description | Auth |
 | :--- | :--- | :--- | :---: |
-| `POST` | `/transfer` | Transfer money to another user | 🔒 |
+| `POST` | `/transfer` | Transfer money to another user (optional `Idempotency-Key` header) | 🔒 |
 | `POST` | `/send-request` | Request money from another user | 🔒 |
 | `GET` | `/load-incoming-req` | List incoming (pending) payment requests | 🔒 |
 | `POST` | `/approve-request/{requestId}` | Approve & pay a payment request | 🔒 |
 | `POST` | `/reject-request/{requestId}` | Reject a payment request | 🔒 |
 | `POST` | `/cancel-request/{requestId}` | Cancel my own pending request | 🔒 |
 | `GET` | `/outgoing-request-lists` | List the current user's outgoing requests | 🔒 |
-| `GET` | `/stats-count` | Approved / pending / rejected request counts | 🔒 |
+| `GET` | `/stats-count` | Approved / pending / rejected / cancelled request counts | 🔒 |
 </details>
 
 <details>
@@ -599,11 +605,6 @@ BankIt ships as a fully containerized stack. A **multi-stage Dockerfile** keeps 
 
 ## 🖼️ Screenshots
 
-> Screenshots are placeholders — replace the bracketed markers with real captures from the OutSystems frontend and infrastructure dashboards.
-
-### Login Screen
-`[SCREEN - Login Screen]`
-
 ### Dashboard
 ![img_5.png](Images/img_5.png)
 
@@ -634,8 +635,6 @@ BankIt ships as a fully containerized stack. A **multi-stage Dockerfile** keeps 
 ![img_8.png](Images/img_8.png)
 
 ### Notifications
-`[SCREEN - Notification Screen]`
-
 ![img_9.png](Images/img_9.png)
 
 ### Fraud Detection
@@ -724,9 +723,9 @@ cd Bankit
 
 ### 2. Configure environment variables
 
-The app reads secrets from environment variables (see [Environment Variables](#-environment-variables)). At minimum you need `JWT_SECRET`, `MAIL_PASSWORD`, and the `DB_*` values. When using Docker Compose these are already wired in `docker-compose.yml`.
+The app reads secrets from environment variables (see [Environment Variables](#-environment-variables)). Copy `.env.example` to `.env` and fill in at least `DB_PASSWORD`, `JWT_SECRET` and `MAIL_PASSWORD`, plus `ORACLE_PASSWORD` when using Docker Compose. On a new database, also set the three `ADMIN_*` values to get a first admin.
 
-> 🔒 **Security note:** Copy `.env.example` to `.env` and set `MAIL_PASSWORD` and `JWT_SECRET` there; `.env` is ignored by git. The database passwords in `docker-compose.yml` and `application.yaml` are still sample values. **Change them** before any non-local use.
+> 🔒 **Security note:** All secrets live in `.env`, which is ignored by git. Never commit it.
 
 ### 3. Run the full stack (recommended)
 
@@ -740,7 +739,7 @@ This builds the app image and starts Oracle, Redis, Kafka, Zookeeper and BankIt.
 
 ```bash
 ./mvnw clean package -DskipTests
-JWT_SECRET=<base64-secret> MAIL_PASSWORD=<app-password> ./mvnw spring-boot:run
+./mvnw spring-boot:run   # reads the secrets from .env
 ```
 
 ### 5. Frontend
@@ -769,7 +768,9 @@ Open `frontend/BankIt.oml` in **OutSystems Service Studio** and publish it, poin
 | `DB_PORT` | Oracle port (default: `1521`) |
 | `DB_NAME` | Oracle service/PDB name (default: `FREEPDB1`; Compose uses `XEPDB1`) |
 | `DB_USER` | Oracle username (default: `BANKAPP`) |
-| `DB_PASSWORD` | Oracle password |
+| `DB_PASSWORD` | Oracle password of `DB_USER` **(required)** |
+| `ORACLE_PASSWORD` | Oracle `SYSTEM` password **(required for Docker Compose only)** |
+| `ADMIN_USERNAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | First admin, created on startup only if there is no admin yet |
 | `REDIS_HOST` | Redis host (default: `localhost`) |
 | `KAFKA_HOST` | Kafka bootstrap host (default: `localhost`) |
 | `KAFKA_PORT` | Kafka bootstrap port (default: `9092`; Compose uses `29092` in-network) |
@@ -796,7 +797,7 @@ Once healthy:
 
 - **API** → `http://localhost:8080`
 - **Swagger UI** → `http://localhost:8080/swagger-ui/index.html`
-- **Oracle** → `localhost:1521` · **Redis** → `localhost:6379` · **Kafka** → `localhost:9092`
+- **Oracle** → `localhost:1522` · **Redis** → `localhost:6379` · **Kafka** → `localhost:9092`
 
 The `bankit-app` container will hold until Oracle passes its healthcheck, so the first boot may take a little longer while the database initializes.
 
@@ -804,8 +805,6 @@ The `bankit-app` container will hold until Oracle passes its healthcheck, so the
 
 ## 🔮 Future Improvements
 
-- 🗃️ **Persistent Oracle volume** — add a named Docker volume so DB state survives container recreation
-- 🔐 **Externalized secrets** — move credentials out of `docker-compose.yml` into a secrets manager / `.env`
 - 🧪 **Comprehensive test suite** — unit + integration tests (Testcontainers for Oracle/Kafka/Redis)
 - 🤖 **ML-based fraud detection** — augment the rule engine with anomaly-detection models
 - 📈 **Analytics dashboard** — richer admin-side fraud & transaction analytics

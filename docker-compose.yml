@@ -11,7 +11,7 @@ services:
       - DB_PORT=1521
       - DB_NAME=XEPDB1               # ← use default PDB
       - DB_USER=BANKAPP
-      - DB_PASSWORD=ashab105
+      - DB_PASSWORD=${DB_PASSWORD:?Set DB_PASSWORD in .env}
       - KAFKA_HOST=kafka-1
       - KAFKA_PORT=29092
       - REDIS_HOST=redis-1
@@ -32,14 +32,17 @@ services:
     image: gvenzl/oracle-xe
     container_name: oracle-db-1
     ports:
-      - "1521:1521"
+      - "1522:1521"   # 1522 on your computer, because an Oracle installed on Windows already uses 1521
+    stop_grace_period: 2m   # gives Oracle time to shut down properly
     environment:
-      - ORACLE_PASSWORD=ashab105
+      - ORACLE_PASSWORD=${ORACLE_PASSWORD:?Set ORACLE_PASSWORD in .env}
       - APP_USER=BANKAPP
-      - APP_USER_PASSWORD=ashab105
+      - APP_USER_PASSWORD=${DB_PASSWORD:?Set DB_PASSWORD in .env}
       # ORACLE_DATABASE omitted → defaults to XEPDB1
+    volumes:
+      - oracle-data:/opt/oracle/oradata   # keeps the data when the container is recreated
     healthcheck:
-      test: ["CMD", "sqlplus", "-l", "system/ashab105@//localhost:1521/XEPDB1", "select 1 from dual;"]
+      test: ["CMD", "/opt/oracle/healthcheck.sh"]   # comes with the image, needs no password
       interval: 10s
       timeout: 5s
       retries: 10
@@ -77,3 +80,6 @@ services:
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
       KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+
+volumes:
+  oracle-data:

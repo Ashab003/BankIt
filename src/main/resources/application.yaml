@@ -23,7 +23,7 @@ spring:
     # Uses DB_HOST if provided by Docker, otherwise defaults to localhost
     url: jdbc:oracle:thin:@//${DB_HOST:localhost}:${DB_PORT:1521}/${DB_NAME:FREEPDB1}
     username: ${DB_USER:BANKAPP}
-    password: ${DB_PASSWORD:ashab105}
+    password: ${DB_PASSWORD}
     driver-class-name: oracle.jdbc.OracleDriver
 
   data:
@@ -39,6 +39,9 @@ spring:
 
   kafka:
     bootstrap-servers: ${KAFKA_HOST:localhost}:${KAFKA_PORT:9092}
+    admin:
+      # If Kafka is not running, stop waiting after this and start the app anyway
+      operation-timeout: 5s
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer

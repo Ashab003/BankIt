@@ -7,7 +7,6 @@ import com.project.BankIt_backend.user.dto.ChangePasswordResponseDTO;
 import com.project.BankIt_backend.user.dto.FullNameResponseDTO;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;

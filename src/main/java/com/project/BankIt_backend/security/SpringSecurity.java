@@ -1,7 +1,6 @@
 package com.project.BankIt_backend.security;
 
 import com.project.BankIt_backend.auth.LogoutService;
-import com.project.BankIt_backend.user.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -20,7 +19,6 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 @EnableMethodSecurity
 public class SpringSecurity {
 
-    private final UserService userService;
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final AuthenticationProvider authenticationProvider;

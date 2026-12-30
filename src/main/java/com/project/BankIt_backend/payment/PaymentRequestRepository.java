@@ -9,7 +9,6 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -20,10 +19,6 @@ public interface PaymentRequestRepository extends JpaRepository<PaymentRequest, 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM PaymentRequest p WHERE p.requestId = :id")
     Optional<PaymentRequest> findByIdForUpdate(@Param("id") Long id);
-
-    List<PaymentRequest> findAllByRequestedFrom(User user);
-
-    List<PaymentRequest> findAllByStatus(RequestStatus status);
 
     List<PaymentRequest> findAllByRequestedFromAndStatus(User requestedFrom, RequestStatus status);
 

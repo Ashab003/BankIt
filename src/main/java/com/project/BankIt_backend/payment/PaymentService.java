@@ -6,9 +6,7 @@ import com.project.BankIt_backend.common.enums.NotificationType;
 import com.project.BankIt_backend.common.enums.RequestStatus;
 import com.project.BankIt_backend.common.exception.*;
 import com.project.BankIt_backend.kafka_.event.TransactionCompletedEvent;
-import com.project.BankIt_backend.kafka_.producer.TransactionEventProducer;
 import com.project.BankIt_backend.notification.NotificationService;
-import com.project.BankIt_backend.notification.dto.NotificationDTO;
 import com.project.BankIt_backend.payment.dto.*;
 import com.project.BankIt_backend.account.Account;
 import com.project.BankIt_backend.transaction.Transaction;
@@ -17,13 +15,10 @@ import com.project.BankIt_backend.user.User;
 import com.project.BankIt_backend.common.enums.AuditAction;
 import com.project.BankIt_backend.account.AccountRepository;
 import com.project.BankIt_backend.transaction.TransactionRepository;
-import com.project.BankIt_backend.user.UserRepository;
 import com.project.BankIt_backend.user.UserService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
-import org.springframework.cache.CacheManager;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -34,11 +29,9 @@ import java.util.List;
 @RequiredArgsConstructor
 public class PaymentService {
 
-    private final UserRepository userRepository;
     private final AccountRepository accountRepository;
     private final TransactionRepository transactionRepository;
     private final AuditLogService auditLogService;
-    private final UserDetailsService userDetailsService;
     private final UserService userService;
     private final PaymentRequestRepository paymentRequestRepository;
     private final TransferKeyRepository transferKeyRepository;

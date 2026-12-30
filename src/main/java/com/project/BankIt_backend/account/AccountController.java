@@ -4,7 +4,6 @@ package com.project.BankIt_backend.account;
 import com.project.BankIt_backend.account.dto.AccountResponseDTO;
 import com.project.BankIt_backend.account.dto.BalanceResponseDTO;
 import com.project.BankIt_backend.user.User;
-import com.project.BankIt_backend.user.UserRepository;
 import com.project.BankIt_backend.user.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -19,7 +18,6 @@ import java.util.List;
 public class AccountController {
 
     private final AccountRepository accountRepository;
-    private final UserRepository userRepository;
     private final UserService userService;
     private final AccountService accountService;
 

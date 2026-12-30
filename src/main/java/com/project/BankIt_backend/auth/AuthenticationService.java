@@ -19,15 +19,12 @@ import com.project.BankIt_backend.user.dto.ChangePasswordRequestDTO;
 import com.project.BankIt_backend.user.dto.ChangePasswordResponseDTO;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -153,18 +150,6 @@ public class AuthenticationService {
         response.setCreatedAt(user.getCreatedAt());
         return response;
     }
-
-    @Cacheable(
-            value = "user_details",
-            key = "#usernameOrEmail"
-    )
-    public UserDetails loadUserByUsername(String usernameOrEmail) {
-        //fetch the user from the repository
-        return userRepository.findByUsernameOrEmail(usernameOrEmail, usernameOrEmail)
-                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
-    }
-
-
 
     //LOGIN
     public LoginResponseDTO login(LoginRequestDTO request){

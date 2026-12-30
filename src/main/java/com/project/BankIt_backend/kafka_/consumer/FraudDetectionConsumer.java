@@ -4,7 +4,6 @@ import com.project.BankIt_backend.fraud_detection.FraudDetectionService;
 import com.project.BankIt_backend.kafka_.event.TransactionCompletedEvent;
 import com.project.BankIt_backend.transaction.Transaction;
 import com.project.BankIt_backend.transaction.TransactionRepository;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;

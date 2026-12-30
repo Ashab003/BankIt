@@ -147,19 +147,6 @@ public class BeneficiaryService {
         );
     }
 
-    private BeneficiaryAddResponseDTO convertToDTO(Beneficiary beneficiary) {
-
-        return new BeneficiaryAddResponseDTO(
-                beneficiary.getBeneficiaryId(),
-                beneficiary.getBeneficiaryAccount()
-                        .getUser()
-                        .getFullName(),
-                beneficiary.getBeneficiaryAccount()
-                        .getAccountNo(),
-                beneficiary.getCreatedAt()
-        );
-    }
-
     private MyBeneficiaryResponseDTO convertToMyDTO(Beneficiary beneficiary) {
 
         return new MyBeneficiaryResponseDTO(

@@ -1,7 +1,6 @@
 package com.project.BankIt_backend.config;
 
 import com.project.BankIt_backend.security.JwtService;
-import org.jspecify.annotations.Nullable;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;

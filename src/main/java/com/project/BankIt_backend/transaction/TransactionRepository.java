@@ -14,19 +14,6 @@ import java.util.Optional;
 
 @Repository
 public interface TransactionRepository extends JpaRepository<Transaction, Long> {
-    Optional<Transaction> findBySenderAccount(Account senderAccountId);
-    Optional<Transaction> findByReceiverAccount(Account receiverAccountId);
-
-    List<Transaction> findBySenderAccount_User_Username(String username);
-
-    Transaction findByTransactionId(Long transactionId);
-
-    List<Transaction>
-    findBySenderAccount_User_UsernameOrReceiverAccount_User_Username(
-            String senderUsername,
-            String receiverUsername
-    );
-
     //for pagination in front-end
     Page<Transaction>
     findBySenderAccount_User_UsernameOrReceiverAccount_User_Username(

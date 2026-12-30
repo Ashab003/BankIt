@@ -24,11 +24,6 @@ public class NotificationService {
     private final NotificationRepository notificationRepository;
     private final UserService userService;
 
-
-    public void sendMessage(String msg){
-        simpMessagingTemplate.convertAndSend("/topic/alerts", msg);
-    }
-
     public void sendPrivateMessageToUser(NotificationDTO dto, String username){
         System.out.println("Sending WebSocket notification to: " + username);
 
