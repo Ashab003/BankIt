@@ -1,6 +1,7 @@
 package com.project.BankIt_backend.user;
 
 import com.project.BankIt_backend.auth.Token;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -37,6 +38,7 @@ public class User implements UserDetails {
     @Column(name = "EMAIL", unique = true, nullable = false)
     private String email;
 
+    @JsonIgnore
     @Column(name = "PASSWORDHASH", nullable = false)
     private String password;
 
@@ -64,6 +66,7 @@ public class User implements UserDetails {
                 .collect(Collectors.toList());
     }
 
+    @JsonIgnore
     @OneToMany(mappedBy = "user", fetch = FetchType.LAZY)
     private List<Token> tokens = new ArrayList<>();
 }

@@ -35,7 +35,6 @@ import java.lang.IllegalArgumentException;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
@@ -57,7 +56,7 @@ public class AuthenticationService {
     private final EmailService emailService;
 
     //FOR REGULAR USER
-    public Optional<User> registerUser(RegisterRequestDTO userDTO) {
+    public RegisterResponseDTO registerUser(RegisterRequestDTO userDTO) {
 
         // Initializing a blank User Entity object
         User user = new User();
@@ -95,11 +94,11 @@ public class AuthenticationService {
                 "New user registered with username: " + savedUser.getUsername()
         );
 
-        return Optional.of(savedUser);
+        return toRegisterResponse(savedUser);
     }
 
     //FOR ADMIN ONLY
-    public Optional<User> registerAdmin(RegisterRequestDTO userDto) {
+    public RegisterResponseDTO registerAdmin(RegisterRequestDTO userDto) {
 
         User user = new User();
         user.setFullName(userDto.getFullName());
@@ -126,7 +125,17 @@ public class AuthenticationService {
                 "New user registered with username: " + savedAdmin.getUsername()
         );
 
-        return Optional.of(savedAdmin);
+        return toRegisterResponse(savedAdmin);
+    }
+
+    private RegisterResponseDTO toRegisterResponse(User user) {
+        RegisterResponseDTO response = new RegisterResponseDTO();
+        response.setUserId(user.getUserId());
+        response.setFullName(user.getFullName());
+        response.setUsername(user.getUsername());
+        response.setEmail(user.getEmail());
+        response.setCreatedAt(user.getCreatedAt());
+        return response;
     }
 
     @Cacheable(

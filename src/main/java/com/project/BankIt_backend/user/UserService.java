@@ -3,6 +3,7 @@ package com.project.BankIt_backend.user;
 import com.project.BankIt_backend.common.exception.UsernameNotFoundException;
 import com.project.BankIt_backend.user.dto.FullNameResponseDTO;
 import com.project.BankIt_backend.user.dto.UpdateUserDTO;
+import com.project.BankIt_backend.user.dto.UserResponseDTO;
 import com.project.BankIt_backend.common.enums.AuditAction;
 import com.project.BankIt_backend.audit.AuditLogService;
 import lombok.RequiredArgsConstructor;
@@ -73,8 +74,27 @@ public class UserService {
                 .evict(user.getUsername());
     }
 
-    public List<User> getAllUsers(){
-         return userRepository.findAll();
+    public List<UserResponseDTO> getAllUsers() {
+        return userRepository.findAll()
+                .stream()
+                .map(this::toUserResponse)
+                .toList();
+    }
+
+    //returning only safe fields, never the User entity itself
+    private UserResponseDTO toUserResponse(User user) {
+        return new UserResponseDTO(
+                user.getUserId(),
+                user.getFullName(),
+                user.getUsername(),
+                user.getEmail(),
+                user.getPhoneNumber(),
+                user.getStatus(),
+                user.getCreatedAt(),
+                user.getRoles().stream()
+                        .map(Role::getRoleName)
+                        .toList()
+        );
     }
 
 
