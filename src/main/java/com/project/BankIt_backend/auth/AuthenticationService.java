@@ -32,9 +32,11 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.lang.IllegalArgumentException;
+import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
 @Service
@@ -257,10 +259,10 @@ public class AuthenticationService {
 
         String mail = request.getEmail();
 
-        //checking if mail exists
-        if(!userRepository.findByEmail(mail).isPresent()) {
-            throw new MailNotFound("Entered email is incorrect");
-        }
+        //so nobody can find out who has an account
+        SendOtpResponseDTO response = new SendOtpResponseDTO(
+                "If an account with this email exists, an OTP has been sent."
+        );
 
         //cooldown for resending OTP
         String cooldownKey = "forgot-password:cooldown:" + mail;
@@ -276,19 +278,8 @@ public class AuthenticationService {
                             " seconds before requesting another OTP."
             );
         }
-        //generate otp
-        String OTP = generateOTP();
 
-        //store the otp in redis
-        String key = "forgot-password:" + mail;
-        stringRedisTemplate.opsForValue().set(
-                key,
-                OTP,
-                5,
-                TimeUnit.MINUTES
-        );
-
-        //storing cooldown keys
+        //storing cooldown key before checking the user, so unknown emails behave the same
         stringRedisTemplate.opsForValue().set(
                 cooldownKey,
                 "ACTIVE",
@@ -296,18 +287,34 @@ public class AuthenticationService {
                 TimeUnit.SECONDS
         );
 
+        //email is not registered, so stop here without saying so
+        if (userRepository.findByEmail(mail).isEmpty()) {
+            return response;
+        }
+
+        //generate otp
+        String otp = generateOTP();
+
+        //store the otp in redis
+        String key = "forgot-password:" + mail;
+        stringRedisTemplate.opsForValue().set(
+                key,
+                otp,
+                5,
+                TimeUnit.MINUTES
+        );
+
         //send mail for otp
         try {
 
-            // Send OTP email
             emailService.sendMailForOtp(
                     mail,
-                    OTP
+                    otp
             );
 
         } catch (Exception e) {
 
-            //Removing OTP and cool down since the email was not delivered
+            //removing OTP and cooldown since the email was not delivered
             stringRedisTemplate.delete(key);
             stringRedisTemplate.delete(cooldownKey);
 
@@ -316,9 +323,7 @@ public class AuthenticationService {
             );
         }
 
-        return new SendOtpResponseDTO(
-                "If an account with this email exists, an OTP has been sent."
-        );
+        return response;
     }
 
 
@@ -353,9 +358,7 @@ public class AuthenticationService {
 
     //generates 4 digit otp
     public static String generateOTP() {
-        int randomPin   =(int) (Math.random()*9000)+1000;
-        String otp  = String.valueOf(randomPin);
-        return otp;
+        return String.valueOf(100000 + new SecureRandom().nextInt(900000));
     }
 
     //validation otp
@@ -363,6 +366,17 @@ public class AuthenticationService {
 
         String email = requestDTO.getEmail();
         String key = "forgot-password:" + email;
+
+        String attemptsKey = "forgot-password:attempts:" + email;
+        Long attempts = stringRedisTemplate.opsForValue().increment(attemptsKey);
+
+        if (attempts != null && attempts == 1) {
+            stringRedisTemplate.expire(attemptsKey, 15, TimeUnit.MINUTES);
+        }
+        if (attempts != null && attempts > 5) {
+            stringRedisTemplate.delete(key);
+            throw new OtpCooldownException("Too many attempts. Please try again in 15 minutes.");
+        }
 
         String storedOtp = stringRedisTemplate.opsForValue().get(key);
 
@@ -377,31 +391,38 @@ public class AuthenticationService {
         //checking if otp stored in redis cache matches the entered otp
         if (!storedOtp.equals(enteredOtp)){
             return new VerifyOtpResponseDTO(
-                    OTPVerificationStatus.INVALID
+                    OTPVerificationStatus.INVALID,
+                    null
             );
         }
 
         //otp is matched so we return that it is valid, so we remove that otp from redis cache so it will not be used again
         stringRedisTemplate.delete(key);
+        stringRedisTemplate.delete(attemptsKey);
+
 
         //since otp is matched a new session to change
         //password is generated so only when this session is there password can be changed
-        String resetKey = "reset-session:" + email;
+        String resetToken = UUID.randomUUID().toString();
+        String resetKey = "reset-session:" + resetToken;
+
         stringRedisTemplate.opsForValue().set(
-                resetKey, "VERIFIED", 5, TimeUnit.MINUTES )
-        ;
+                resetKey, email, 5, TimeUnit.MINUTES
+        );
 
         return new VerifyOtpResponseDTO(
-                OTPVerificationStatus.VALID
+                OTPVerificationStatus.VALID,
+                resetToken
         );
     }
 
     public ResetPasswordResponseDTO resetPassword(ResetPasswordRequestDTO requestDTO) {
 
         //checking if otp is verified
-        String resetKey = "reset-session:" + requestDTO.getEmail();
+        String resetKey = "reset-session:" + requestDTO.getResetToken();
+        String savedEmail = stringRedisTemplate.opsForValue().get(resetKey);
 
-        if (stringRedisTemplate.opsForValue().get(resetKey) == null) {
+        if (savedEmail == null || !savedEmail.equals(requestDTO.getEmail())) {
             throw new InvalidOtpException("OTP verification required.");
         }
 

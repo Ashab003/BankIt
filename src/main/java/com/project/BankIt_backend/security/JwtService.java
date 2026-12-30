@@ -94,14 +94,13 @@ public class JwtService {
     ){
         return Jwts
                 .builder()
-                .setSubject(userDetails.getUsername())
-                .setId(UUID.randomUUID().toString())   // makes every token unique
-                //claims -> pieces of jwt data
                 .setClaims(extraClaims)
 
                 //subject -> main entity this token is about, using username here
                 .setSubject(userDetails.getUsername())
 
+                //makes every token unique
+                .setId(UUID.randomUUID().toString())
                 //stamping the token with exact millisecond it was made in
                 .setIssuedAt(new Date(System.currentTimeMillis()))
 

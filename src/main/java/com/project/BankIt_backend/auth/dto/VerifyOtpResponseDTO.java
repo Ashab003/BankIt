@@ -10,4 +10,5 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class VerifyOtpResponseDTO {
     private OTPVerificationStatus status;
+    private String resetToken;
 }

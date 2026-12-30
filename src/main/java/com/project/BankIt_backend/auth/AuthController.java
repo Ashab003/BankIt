@@ -63,12 +63,12 @@ public class AuthController {
     }
 
     @PostMapping("/send-otp")
-    public ResponseEntity<SendOtpResponseDTO> forgotPassword(@RequestBody SendOtpRequestDTO sendOtpRequestDTO) {
+    public ResponseEntity<SendOtpResponseDTO> forgotPassword(@Valid @RequestBody SendOtpRequestDTO sendOtpRequestDTO) {
         return ResponseEntity.ok(authService.sendOTP(sendOtpRequestDTO));
     }
 
     @PostMapping("/verify-otp")
-    public ResponseEntity<VerifyOtpResponseDTO> verifyOtp(@RequestBody VerifyOtpRequestDTO verifyOtpRequestDTO){
+    public ResponseEntity<VerifyOtpResponseDTO> verifyOtp(@Valid @RequestBody VerifyOtpRequestDTO verifyOtpRequestDTO){
         return ResponseEntity.ok(
                 authService.verifyOtp(verifyOtpRequestDTO)
         );
