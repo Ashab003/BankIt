@@ -32,6 +32,9 @@ class Settings(BaseSettings):
     redis_port: int = 6380
     redis_password: SecretStr | None = None
 
+    # checks the tokens of the backend. A public key is not a secret
+    token_public_key: str | None = None
+
 
 @lru_cache
 def get_settings() -> Settings:

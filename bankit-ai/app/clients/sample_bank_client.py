@@ -7,6 +7,7 @@ from app.clients.models import (
     Account,
     CategoryTotal,
     CounterpartyTotal,
+    FraudAlert,
     MoneySummary,
     Transaction,
     TransactionQuery,
@@ -25,6 +26,24 @@ SAMPLE_ROWS = [
     (36, "SENT", "TRANSFER", "2200.00", "Priya Sharma", "Groceries", "FOOD"),
     (38, "SENT", "TRANSFER", "8000.00", "Rahul Verma", "Winter clothes", "SHOPPING"),
     (40, "RECEIVED", "DEPOSIT", "25000.00", "BankIt Cash", "Cash deposit", None),
+]
+
+# (transaction id, rule, explanation, severity, status)
+SAMPLE_ALERTS = [
+    (
+        999,
+        "UNUSUAL_AMOUNT",
+        "The amount was much higher than your usual transfers.",
+        "MEDIUM",
+        "OPEN",
+    ),
+    (
+        991,
+        "ACCOUNT_DRAINING",
+        "The transfer used most of the money in your account.",
+        "HIGH",
+        "FALSE_POSITIVE",
+    ),
 ]
 
 
@@ -103,3 +122,21 @@ class SampleBankClient(BankClient):
                 CategoryTotal(category=n, amount=a) for n, a in largest_first(by_category)
             ],
         )
+
+    async def get_fraud_alerts(self, limit: int) -> list[FraudAlert]:
+        by_id = {t.transaction_id: t for t in self._transactions}
+        return [
+            FraudAlert(
+                alert_id=50 - position,
+                transaction_id=transaction_id,
+                transaction_date=by_id[transaction_id].date,
+                amount=by_id[transaction_id].amount,
+                recipient=by_id[transaction_id].counterparty,
+                rule=rule,
+                explanation=explanation,
+                severity=severity,
+                status=status,
+            )
+            for position, (transaction_id, rule, explanation, severity, status)
+            in enumerate(SAMPLE_ALERTS)
+        ][:limit]

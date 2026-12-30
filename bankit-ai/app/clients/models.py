@@ -48,6 +48,25 @@ class TransactionQuery(BaseModel):
     limit: int = Field(default=10, ge=1, le=20)
 
 
+class FraudAlert(BaseModel):
+    """An alert that BankIt's fraud detection has already created for a transfer.
+
+    The original alert text contains the exact limits of the rules. It is left out on purpose.
+    """
+
+    alert_id: int
+    transaction_id: int
+    transaction_date: datetime
+    amount: Decimal
+    recipient: str
+    rule: Literal[
+        "HIGH_VALUE_TRANSACTION", "RAPID_TRANSFERS", "UNUSUAL_AMOUNT", "ACCOUNT_DRAINING"
+    ]
+    explanation: str  # written by the backend, without any limits
+    severity: Literal["LOW", "MEDIUM", "HIGH"]
+    status: Literal["OPEN", "UNDER_REVIEW", "RESOLVED", "FALSE_POSITIVE"]
+
+
 class CounterpartyTotal(BaseModel):
     counterparty: str
     amount: Decimal

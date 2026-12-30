@@ -2,6 +2,7 @@ import asyncio
 import json
 from datetime import date
 from decimal import Decimal
+from typing import get_args
 
 import pytest
 from langchain_core.messages import AIMessage, ToolMessage
@@ -9,10 +10,11 @@ from langgraph.graph import START, MessagesState, StateGraph
 from langgraph.prebuilt import ToolNode
 from pydantic import ValidationError
 
-from app.clients.models import Account
+from app.clients.models import Account, FraudAlert
 from app.clients.sample_bank_client import SampleBankClient
 from app.tools import ALL_TOOLS
 from app.tools.context import AssistantContext
+from app.tools.help import KNOWLEDGE_DIR, HelpTopic
 
 TODAY = date(2026, 12, 30)
 
@@ -166,3 +168,43 @@ def test_an_invented_user_id_changes_nothing():
 
 def test_a_context_sent_by_the_llm_is_ignored():
     assert data_from("get_accounts", runtime={"context": "other"}) == data_from("get_accounts")
+
+
+def test_fraud_alerts_are_newest_first_with_a_reason():
+    alerts = data_from("get_fraud_alerts")
+
+    assert [a["transaction_id"] for a in alerts] == [999, 991]
+    assert alerts[0]["recipient"] == "Rahul Verma"
+    assert alerts[0]["explanation"] == "The amount was much higher than your usual transfers."
+
+
+def test_the_original_alert_text_with_the_limits_is_dropped():
+    alert = FraudAlert.model_validate(
+        {
+            "alert_id": 1,
+            "transaction_id": 2,
+            "transaction_date": "2026-12-30T12:00:00",
+            "amount": "60000",
+            "recipient": "Rahul Verma",
+            "rule": "HIGH_VALUE_TRANSACTION",
+            "explanation": "The amount was very high.",
+            "severity": "HIGH",
+            "status": "OPEN",
+            "description": "Transaction amount 60000 exceeded the threshold of 50000.",
+        }
+    )
+
+    assert "50000" not in alert.model_dump_json()
+
+
+def test_every_help_topic_has_a_page_and_every_page_a_topic():
+    assert {page.stem for page in KNOWLEDGE_DIR.glob("*.md")} == set(get_args(HelpTopic))
+
+
+def test_help_returns_the_page():
+    assert "Download PDF" in call_tool("get_help", topic="statements").content
+
+
+def test_help_cannot_read_other_files():
+    for topic in ("../.env", "../README", "fees"):
+        assert call_tool("get_help", topic=topic).status == "error"

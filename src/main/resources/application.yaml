@@ -68,6 +68,11 @@ application:
   security:
     jwt:
       secret-key: ${JWT_SECRET} # Grabs from environment variables
+  assistant:
+    # Signs the tokens for the AI service. Without it only the assistant is turned off
+    private-key: ${ASSISTANT_PRIVATE_KEY:}
+    # The AI service sends it with every request to /internal. Without it nobody gets in
+    service-key: ${ASSISTANT_SERVICE_KEY:}
 
 logging:
   level:

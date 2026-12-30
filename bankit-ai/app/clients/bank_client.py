@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 from datetime import date
 
-from app.clients.models import Account, MoneySummary, Transaction, TransactionQuery
+from app.clients.models import Account, FraudAlert, MoneySummary, Transaction, TransactionQuery
 
 
 class BankClient(ABC):
@@ -18,3 +18,7 @@ class BankClient(ABC):
 
     @abstractmethod
     async def get_summary(self, from_date: date, to_date: date) -> MoneySummary: ...
+
+    @abstractmethod
+    async def get_fraud_alerts(self, limit: int) -> list[FraudAlert]:
+        """Newest first, and only for transfers this customer sent, never for received ones."""
