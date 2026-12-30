@@ -33,7 +33,7 @@ public class TransactionController {
     }
 
     @GetMapping("/{transactionId}")
-    public ResponseEntity<TransactionResponseDTO> getTransactionById(@Parameter Long transactionId) {
+    public ResponseEntity<TransactionResponseDTO> getTransactionById(@PathVariable Long transactionId) {
 
         return ResponseEntity.ok(
                 transactionService.getTransactionById(transactionId)

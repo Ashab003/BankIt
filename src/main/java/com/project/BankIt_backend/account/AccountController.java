@@ -7,6 +7,7 @@ import com.project.BankIt_backend.user.User;
 import com.project.BankIt_backend.user.UserRepository;
 import com.project.BankIt_backend.user.UserService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -25,6 +26,12 @@ public class AccountController {
     @GetMapping("/{userId}")
     public ResponseEntity<List<AccountResponseDTO>> accountDetails(
             @PathVariable Long userId) {
+
+        User currentUser = userService.getCurrentUser();
+        if (!currentUser.getUserId().equals(userId)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+
         List<Account> accounts = accountRepository.findByUser_UserId(userId);
 
         if (accounts.isEmpty()) {

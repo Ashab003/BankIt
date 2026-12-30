@@ -1,6 +1,7 @@
 package com.project.BankIt_backend.transaction;
 
 import com.project.BankIt_backend.account.Account;
+import com.project.BankIt_backend.common.exception.TransactionNotFoundException;
 import com.project.BankIt_backend.transaction.dto.MyTransactionResponseDTO;
 import com.project.BankIt_backend.transaction.dto.PaginatedTransactionResponseDTO;
 import com.project.BankIt_backend.payment.dto.TransactionResponseDTO;
@@ -98,10 +99,15 @@ public class TransactionService {
 
     public TransactionResponseDTO getTransactionById(Long transactionId) {
 
+        String username = SecurityContextHolder
+                .getContext()
+                .getAuthentication()
+                .getName();
+
         Transaction transaction = transactionRepository
-                .findById(transactionId)
+                .findByIdForUser(transactionId, username)
                 .orElseThrow(() ->
-                        new RuntimeException("Transaction not found"));
+                        new TransactionNotFoundException("Transaction not found"));
 
         return convertToTrDTO(transaction);
     }

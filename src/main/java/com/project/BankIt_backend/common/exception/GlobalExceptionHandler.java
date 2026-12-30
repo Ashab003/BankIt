@@ -366,4 +366,18 @@ public class GlobalExceptionHandler {
                         )
                 );
     }
+
+    @ExceptionHandler(TransactionNotFoundException.class)
+    public ResponseEntity<ErrorResponse> transactionNotFound(
+            TransactionNotFoundException ex
+    ) {
+        return ResponseEntity
+                .status(HttpStatus.NOT_FOUND)
+                .body(
+                        new ErrorResponse(
+                                "TRANSACTION_NOT_FOUND",
+                                ex.getMessage()
+                        )
+                );
+    }
 }
