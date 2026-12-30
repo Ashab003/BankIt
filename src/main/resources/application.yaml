@@ -54,6 +54,11 @@ spring:
 
 # Custom application variables (Root level)
 application:
+  # Used once, to create the first admin when there is none
+  admin:
+    username: ${ADMIN_USERNAME:}
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}
   security:
     jwt:
       secret-key: ${JWT_SECRET} # Grabs from environment variables

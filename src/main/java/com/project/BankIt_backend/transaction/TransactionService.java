@@ -145,7 +145,8 @@ public class TransactionService {
                 transaction.getAmount(),
                 transaction.getTransactionDate(),
                 sender.getFullName(),
-                sentByMe ? "SENT" : "RECEIVED"
+                sentByMe ? "SENT" : "RECEIVED",
+                transaction.getTransactionType()
         );
     }
 
@@ -154,6 +155,17 @@ public class TransactionService {
             Account receiverAccount,
             BigDecimal amount,
             String description
+    ) {
+        return saveTransaction(senderAccount, receiverAccount, amount, description, "TRANSFER");
+    }
+
+    //type is TRANSFER, DEPOSIT or WITHDRAWAL
+    public Transaction saveTransaction(
+            Account senderAccount,
+            Account receiverAccount,
+            BigDecimal amount,
+            String description,
+            String type
     ) {
 
         Transaction transaction =
@@ -170,7 +182,7 @@ public class TransactionService {
         transaction.setAmount(amount);
 
         transaction.setTransactionType(
-                "TRANSFER"
+                type
         );
 
         transaction.setStatus(

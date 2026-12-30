@@ -4,11 +4,14 @@ import com.project.BankIt_backend.account.Account;
 import com.project.BankIt_backend.common.enums.FraudRule;
 import com.project.BankIt_backend.common.enums.FraudSeverity;
 import com.project.BankIt_backend.common.enums.FraudStatus;
+import com.project.BankIt_backend.common.enums.NotificationType;
 import com.project.BankIt_backend.transaction.Transaction;
 import com.project.BankIt_backend.transaction.TransactionRepository;
-import com.project.BankIt_backend.transaction.TransactionService;
+import com.project.BankIt_backend.notification.NotificationService;
 import com.project.BankIt_backend.user.User;
+import com.project.BankIt_backend.user.UserRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -18,11 +21,13 @@ import java.util.List;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class FraudDetectionService {
 
     private final FraudAlertRepository  fraudAlertRepository;
     private final TransactionRepository transactionRepository;
-    private final TransactionService transactionService;
+    private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
     private static final BigDecimal HIGH_VALUE_THRESHOLD = new BigDecimal("50000");
     private static final BigDecimal LOW_VALUE_DRAINED = new BigDecimal("30000");
@@ -37,6 +42,11 @@ public class FraudDetectionService {
                 transactionRepository.findByIdWithAccounts(id)
                         .orElseThrow();
 
+        //cash moved by an admin is not a transfer made by the customer
+        if (!"TRANSFER".equals(transaction.getTransactionType())) {
+            return;
+        }
+
         checkHighValueTransaction(transaction);
 
         checkRapidTransfers(transaction);
@@ -50,8 +60,10 @@ public class FraudDetectionService {
     private void checkUnusualAmount(Transaction transaction) {
 
         List<Transaction> previousTransactions =
-                transactionRepository.findTop10BySenderAccountOrderByTransactionDateDesc(
-                        transaction.getSenderAccount()
+                transactionRepository.findTop10BySenderAccountAndTransactionTypeAndTransactionIdLessThanOrderByTransactionIdDesc(
+                        transaction.getSenderAccount(),
+                        "TRANSFER",
+                        transaction.getTransactionId() //only older transfers, otherwise this one changes its own average
                 );
 
         if (previousTransactions.size() < 5) {
@@ -92,8 +104,9 @@ public class FraudDetectionService {
         LocalDateTime tenMinutesAgo =
                 currentTransaction.getTransactionDate().minusMinutes(RAPID_TRANSFER_WINDOW_MINUTES);
 
-        List<Transaction> recentTransfers = transactionRepository.findBySenderAccountAndTransactionDateAfter(
+        List<Transaction> recentTransfers = transactionRepository.findBySenderAccountAndTransactionTypeAndTransactionDateAfter(
                                 senderAccount,
+                                "TRANSFER",
                                 tenMinutesAgo
                         );
 
@@ -168,6 +181,12 @@ public class FraudDetectionService {
             FraudSeverity severity,
             String description) {
 
+        //Kafka can deliver the same transaction twice, the alert should still be created once
+        if (fraudAlertRepository.existsByTransaction_TransactionIdAndRuleTriggered(
+                transaction.getTransactionId(), rule)) {
+            return;
+        }
+
         FraudAlert fraudAlert = FraudAlert.builder()
                 .transaction(transaction)
                 .ruleTriggered(rule)
@@ -178,6 +197,26 @@ public class FraudDetectionService {
                 .build();
 
         fraudAlertRepository.save(fraudAlert);
+
+        notifyAdmins(transaction, severity, description);
+    }
+
+    private void notifyAdmins(Transaction transaction, FraudSeverity severity, String description) {
+
+        //the alert is already saved, so an error here is only logged
+        try {
+            for (User admin : userRepository.findByRoles_RoleNameAndStatus("ADMIN", "ACTIVE")) {
+                notificationService.createNotification(
+                        transaction.getSenderAccount().getUser().getUserId(),
+                        admin.getUserId(),
+                        "Fraud Alert (" + severity + ")",
+                        description,
+                        NotificationType.FRAUD_ALERT
+                );
+            }
+        } catch (Exception ex) {
+            log.error("Could not notify admins about transaction {}", transaction.getTransactionId(), ex);
+        }
     }
 
 }

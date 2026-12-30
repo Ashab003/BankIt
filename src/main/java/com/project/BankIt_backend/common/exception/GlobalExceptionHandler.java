@@ -194,6 +194,21 @@ public class GlobalExceptionHandler {
                 );
     }
 
+    @ExceptionHandler(FraudAlertNotFoundException.class)
+    public ResponseEntity<ErrorResponse> fraudAlertNotFound(
+            FraudAlertNotFoundException ex
+    ) {
+
+        return ResponseEntity
+                .status(HttpStatus.NOT_FOUND)
+                .body(
+                        new ErrorResponse(
+                                "FRAUD_ALERT_NOT_FOUND",
+                                ex.getMessage()
+                        )
+                );
+    }
+
     @ExceptionHandler(NotificationNotFoundException.class)
     public ResponseEntity<ErrorResponse> notificationNotFound(
             NotificationNotFoundException ex

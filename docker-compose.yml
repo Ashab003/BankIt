@@ -17,6 +17,9 @@ services:
       - REDIS_HOST=redis-1
       - MAIL_PASSWORD=${MAIL_PASSWORD}
       - JWT_SECRET=${JWT_SECRET}
+      - ADMIN_USERNAME=${ADMIN_USERNAME:-}
+      - ADMIN_EMAIL=${ADMIN_EMAIL:-}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}
     depends_on:
       oracle-db-1:
         condition: service_healthy   # waits for healthcheck to pass

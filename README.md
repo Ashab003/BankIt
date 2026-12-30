@@ -515,6 +515,7 @@ BankIt ships as a fully containerized stack. A **multi-stage Dockerfile** keeps 
 | `GET` | `/load-incoming-req` | List incoming (pending) payment requests | 🔒 |
 | `POST` | `/approve-request/{requestId}` | Approve & pay a payment request | 🔒 |
 | `POST` | `/reject-request/{requestId}` | Reject a payment request | 🔒 |
+| `POST` | `/cancel-request/{requestId}` | Cancel my own pending request | 🔒 |
 | `GET` | `/outgoing-request-lists` | List the current user's outgoing requests | 🔒 |
 | `GET` | `/stats-count` | Approved / pending / rejected request counts | 🔒 |
 </details>
@@ -536,6 +537,7 @@ BankIt ships as a fully containerized stack. A **multi-stage Dockerfile** keeps 
 | `POST` | `/add` | Add a beneficiary | 🔒 |
 | `GET` | `/` | List my beneficiaries | 🔒 |
 | `GET` | `/{beneficiaryId}` | Get a beneficiary | 🔒 |
+| `PUT` | `/{beneficiaryId}/nickname` | Change the nickname of a beneficiary | 🔒 |
 | `GET` | `/search/{accountNumber}` | Find a user by account number | 🔒 |
 | `DELETE` | `/{beneficiaryId}` | Remove a beneficiary | 🔒 |
 </details>
@@ -558,8 +560,24 @@ BankIt ships as a fully containerized stack. A **multi-stage Dockerfile** keeps 
 | :--- | :--- | :--- | :---: |
 | `GET` | `/api/dashboard` | Aggregated analytics for the current user | 🔒 |
 | `GET` | `/api/statement/pdf?startDate=&endDate=` | Download a PDF account statement | 🔒 |
+| `GET` | `/api/users/me` | My profile | 🔒 |
+| `PUT` | `/api/users/me` | Update my name, phone or email | 🔒 |
 | `GET` | `/api/users/all` | List all users | 👑 |
 | `DELETE` | `/api/users/{userId}` | Soft-delete a user | 👑 |
+</details>
+
+<details>
+<summary><b>👑 Accounts & Fraud Alerts — <code>/api/admin</code> (Admin only)</b></summary>
+
+| Method | Endpoint | Description | Auth |
+| :--- | :--- | :--- | :---: |
+| `GET` | `/accounts` | List all accounts | 👑 |
+| `POST` | `/accounts/deposit` | Deposit cash into an account | 👑 |
+| `POST` | `/accounts/withdraw` | Withdraw cash from an account | 👑 |
+| `POST` | `/accounts/{accountNumber}/freeze` | Freeze an account | 👑 |
+| `POST` | `/accounts/{accountNumber}/unfreeze` | Unfreeze an account | 👑 |
+| `GET` | `/fraud-alerts?status=&page=&size=` | List fraud alerts | 👑 |
+| `PUT` | `/fraud-alerts/{alertId}/status` | Mark under review, resolved or false positive | 👑 |
 </details>
 
 <details>

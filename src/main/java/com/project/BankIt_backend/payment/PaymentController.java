@@ -85,6 +85,11 @@ public class PaymentController {
         return ResponseEntity.ok(response);
     }
 
+    @PostMapping("/cancel-request/{requestId}")
+    public ResponseEntity<OutgoingRequest_ResponseDTO> cancelRequest(@PathVariable Long requestId){
+        return ResponseEntity.ok(paymentService.cancelRequest(requestId));
+    }
+
     @GetMapping("/stats-count")
     public  ResponseEntity<RequestStats_ResponseDTO> statsOfRequestStatus(){
 

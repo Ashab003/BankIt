@@ -15,4 +15,5 @@ public class MyTransactionResponseDTO {
     private LocalDateTime localDateTime;
     private String senderUsername;
     private String direction; //SENT or RECEIVED, for the logged in user
+    private String transactionType; //TRANSFER, DEPOSIT or WITHDRAWAL
 }

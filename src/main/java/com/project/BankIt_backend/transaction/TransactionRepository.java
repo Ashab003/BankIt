@@ -104,9 +104,11 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
     """)
     Optional<Transaction> findByIdWithAccounts(Long id);
 
-    List<Transaction> findTop10BySenderAccountOrderByTransactionDateDesc(Account senderAccount);
+    List<Transaction> findTop10BySenderAccountAndTransactionTypeAndTransactionIdLessThanOrderByTransactionIdDesc(
+            Account senderAccount, String transactionType, Long transactionId);
 
-    List<Transaction> findBySenderAccountAndTransactionDateAfter(Account account, LocalDateTime time);
+    List<Transaction> findBySenderAccountAndTransactionTypeAndTransactionDateAfter(
+            Account account, String transactionType, LocalDateTime time);
 
     //finds the transaction only if this user sent it or received it
     @Query("""                                                                                                       

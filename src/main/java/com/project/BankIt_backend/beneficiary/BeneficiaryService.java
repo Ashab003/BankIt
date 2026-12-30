@@ -42,6 +42,7 @@ public class BeneficiaryService {
                 .findByAccountNo(
                         dto.getAccountNumber()
                 )
+                .filter(this::isCustomerAccount)
                 .orElseThrow(
                         ()->new AccountNotFoundException("ACCOUNT INVALID")
                 );
@@ -75,7 +76,7 @@ public class BeneficiaryService {
         Beneficiary beneficiary = new Beneficiary();
         beneficiary.setUser(currentUser);
         beneficiary.setBeneficiaryAccount(recieverAccount);
-        beneficiary.setNickName(null);
+        beneficiary.setNickName(cleanNickName(dto.getNickName()));
         beneficiary.setCreatedAt(LocalDateTime.now());
         beneficiaryRepository.save(beneficiary);
 
@@ -166,7 +167,8 @@ public class BeneficiaryService {
                 beneficiary.getBeneficiaryAccount().getUser().getFullName(),
                 beneficiary.getBeneficiaryAccount().getUser().getEmail(),
                 beneficiary.getBeneficiaryAccount().getUser().getPhoneNumber(),
-                beneficiary.getBeneficiaryAccount().getAccountNo()
+                beneficiary.getBeneficiaryAccount().getAccountNo(),
+                beneficiary.getNickName()
         );
     }
 
@@ -182,17 +184,33 @@ public class BeneficiaryService {
             throw new BeneficiaryUnauthorizedAccessException("You are not authorized to access this beneficiary");
         }
 
-        User beneficiaryUser = beneficiary
-                .getBeneficiaryAccount()
-                .getUser();
+        return convertToMyDTO(beneficiary);
+    }
 
-        return new MyBeneficiaryResponseDTO(
-                beneficiary.getBeneficiaryId(),
-                beneficiaryUser.getFullName(),
-                beneficiaryUser.getEmail(),
-                beneficiaryUser.getPhoneNumber(),
-                beneficiary.getBeneficiaryAccount().getAccountNo()
-        );
+    @Transactional
+    public MyBeneficiaryResponseDTO updateNickName(Long beneficiaryId, String nickName) {
+
+        Beneficiary beneficiary = beneficiaryRepository
+                .findById(beneficiaryId)
+                .orElseThrow(() -> new BeneficiaryNotFoundException("Beneficiary not found"));
+
+        if (!beneficiary.getUser().getUserId().equals(userService.getCurrentUser().getUserId())) {
+            throw new BeneficiaryUnauthorizedAccessException("You are not authorized to change this beneficiary");
+        }
+
+        beneficiary.setNickName(cleanNickName(nickName));
+        beneficiaryRepository.save(beneficiary);
+
+        return convertToMyDTO(beneficiary);
+    }
+
+    private String cleanNickName(String nickName) {
+        return nickName == null || nickName.isBlank() ? null : nickName.trim();
+    }
+
+    //the bank's own account is not a customer, so it cannot be found or added
+    private boolean isCustomerAccount(Account account) {
+        return !"SYSTEM".equals(account.getStatus());
     }
 
     public BeneficiarySearchResponseDTO findUserByAccountNumber(String accountNumber) {
@@ -202,6 +220,7 @@ public class BeneficiaryService {
         //invalid account number
         Account recieverAccount = accountRepository
                 .findByAccountNo(accountNumber)
+                .filter(this::isCustomerAccount)
                 .orElseThrow(() ->
                         new AccountNotFoundException("No account was found with the provided account number. Please check the account number and try again."));
 

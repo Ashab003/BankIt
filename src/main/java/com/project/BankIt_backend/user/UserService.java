@@ -1,5 +1,6 @@
 package com.project.BankIt_backend.user;
 
+import com.project.BankIt_backend.common.exception.DuplicateUserException;
 import com.project.BankIt_backend.common.exception.InvalidRequestException;
 import com.project.BankIt_backend.common.exception.UsernameNotFoundException;
 import com.project.BankIt_backend.user.dto.FullNameResponseDTO;
@@ -7,6 +8,7 @@ import com.project.BankIt_backend.user.dto.UpdateUserDTO;
 import com.project.BankIt_backend.user.dto.UserResponseDTO;
 import com.project.BankIt_backend.common.enums.AuditAction;
 import com.project.BankIt_backend.audit.AuditLogService;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.CacheManager;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -37,8 +39,54 @@ public class UserService {
         );
     }
 
-    public void updateUser(Long id, UpdateUserDTO dto){
+    public UserResponseDTO getMyProfile() {
+        return toUserResponse(getCurrentUser());
+    }
 
+    @Transactional
+    public UserResponseDTO updateUser(Long id, UpdateUserDTO dto){
+
+        User user = getUserById(id);
+
+        if (hasText(dto.getFullName())) {
+            user.setFullName(dto.getFullName().trim());
+        }
+
+        if (hasText(dto.getPhoneNumber()) && !dto.getPhoneNumber().equals(user.getPhoneNumber())) {
+
+            if (userRepository.existsByPhoneNumber(dto.getPhoneNumber())) {
+                throw new DuplicateUserException("This phone number is already used by another user");
+            }
+            user.setPhoneNumber(dto.getPhoneNumber());
+        }
+
+        if (hasText(dto.getEmail()) && !dto.getEmail().equals(user.getEmail())) {
+
+            //login checks usernames first, so an email which is someone's username would log in to the wrong user
+            boolean usedAsUsername = userRepository.findByUsername(dto.getEmail())
+                    .filter(other -> !other.getUserId().equals(id))
+                    .isPresent();
+
+            if (usedAsUsername || userRepository.existsByEmail(dto.getEmail())) {
+                throw new DuplicateUserException("This email is already registered");
+            }
+            user.setEmail(dto.getEmail());
+        }
+
+        userRepository.save(user);
+
+        auditLogService.logAction(
+                user,
+                AuditAction.PROFILE_UPDATED,
+                LocalDateTime.now(),
+                "Profile updated"
+        );
+
+        return toUserResponse(user);
+    }
+
+    private boolean hasText(String text) {
+        return text != null && !text.isBlank();
     }
 
     public void changePassword(Long id, String oldPassword, String newPassword){
@@ -78,8 +126,14 @@ public class UserService {
     public List<UserResponseDTO> getAllUsers() {
         return userRepository.findAll()
                 .stream()
+                .filter(user -> !isBankUser(user))
                 .map(this::toUserResponse)
                 .toList();
+    }
+
+    //the bank's own user is not a customer, so it is never shown, paid or deleted
+    private boolean isBankUser(User user) {
+        return "SYSTEM".equals(user.getStatus());
     }
 
     //returning only safe fields, never the User entity itself
@@ -137,6 +191,7 @@ public class UserService {
 
         return userRepository.findByPhoneNumber(PhoneNumberOrEmail)
                 .or(() -> userRepository.findByEmail(PhoneNumberOrEmail))
+                .filter(user -> !isBankUser(user))
                 .orElseThrow(() ->
                         new UsernameNotFoundException(
                                 "User not found"
@@ -150,6 +205,10 @@ public class UserService {
                         new UsernameNotFoundException(
                                 "User not found with id: " + userId
                         ));
+
+        if (isBankUser(user)) {
+            throw new InvalidRequestException("This user cannot be deleted");
+        }
 
         if ("DELETED".equalsIgnoreCase(user.getStatus())) {
             throw new InvalidRequestException(

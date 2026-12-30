@@ -13,4 +13,5 @@ public class MyBeneficiaryResponseDTO {
     private String Email;
     private String PhoneNumber;
     private String accountNumber;
+    private String nickName;
 }

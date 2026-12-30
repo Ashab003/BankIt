@@ -4,6 +4,7 @@ import com.project.BankIt_backend.beneficiary.dto.BeneficiaryAddRequestDTO;
 import com.project.BankIt_backend.beneficiary.dto.BeneficiaryAddResponseDTO;
 import com.project.BankIt_backend.beneficiary.dto.BeneficiarySearchResponseDTO;
 import com.project.BankIt_backend.beneficiary.dto.MyBeneficiaryResponseDTO;
+import com.project.BankIt_backend.beneficiary.dto.UpdateNickNameDTO;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -44,6 +45,13 @@ public class BeneficiaryController {
         return ResponseEntity.ok(
                 beneficiaryService.getMyBeneficiaries()
         );
+    }
+
+    @PutMapping("/{beneficiaryId}/nickname")
+    public MyBeneficiaryResponseDTO updateNickName(
+            @PathVariable Long beneficiaryId,
+            @Valid @RequestBody UpdateNickNameDTO dto) {
+        return beneficiaryService.updateNickName(beneficiaryId, dto.getNickName());
     }
 
     @GetMapping("/{beneficiaryId}")

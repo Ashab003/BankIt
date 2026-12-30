@@ -1,6 +1,7 @@
 package com.project.BankIt_backend.payment;
 import com.project.BankIt_backend.account.AccountService;
 import com.project.BankIt_backend.audit.AuditLogService;
+import com.project.BankIt_backend.account.dto.CashRequestDTO;
 import com.project.BankIt_backend.common.enums.NotificationType;
 import com.project.BankIt_backend.common.enums.RequestStatus;
 import com.project.BankIt_backend.common.exception.*;
@@ -106,12 +107,18 @@ public class PaymentService {
                                 dto.getRecipientIdentifier()
                         );
 
-        boolean hasKey = idempotencyKey != null && !idempotencyKey.isBlank();
+        boolean hasKey = hasKey(idempotencyKey);
 
         if (hasKey) {
 
             Transaction earlierTransfer =
-                    findEarlierTransfer(senderUser, receiverUser, dto.getAmount(), idempotencyKey);
+                    findEarlierTransfer(
+                            senderUser,
+                            accountService.getUserAccount(senderUser),
+                            accountService.getUserAccount(receiverUser),
+                            dto.getAmount(),
+                            idempotencyKey
+                    );
 
             //already paid with this key, so return the first result and don't pay again
             if (earlierTransfer != null) {
@@ -130,23 +137,144 @@ public class PaymentService {
 
         //saved together with the transfer, if the transfer fails the key is not used up
         if (hasKey) {
-            transferKeyRepository.save(
-                    new TransferKey(
-                            null,
-                            senderUser.getUserId(),
-                            idempotencyKey,
-                            transaction.getTransactionId(),
-                            LocalDateTime.now()
-                    )
-            );
+            saveKey(senderUser, idempotencyKey, transaction);
         }
 
         return transactionService.convertToTrDTO(transaction);
     }
 
+    //cash given to the bank by the customer, only an admin can record it
+    @Transactional
+    public TransactionResponseDTO deposit(CashRequestDTO dto, String idempotencyKey) {
+
+        Account customerAccount = accountService.getAccountByNumber(dto.getAccountNumber());
+
+        return moveCash(
+                accountService.getBankAccount(),
+                customerAccount,
+                customerAccount,
+                "DEPOSIT",
+                AuditAction.DEPOSIT,
+                dto,
+                idempotencyKey
+        );
+    }
+
+    //cash given to the customer by the bank, only an admin can record it
+    @Transactional
+    public TransactionResponseDTO withdraw(CashRequestDTO dto, String idempotencyKey) {
+
+        Account customerAccount = accountService.getAccountByNumber(dto.getAccountNumber());
+
+        return moveCash(
+                customerAccount,
+                accountService.getBankAccount(),
+                customerAccount,
+                "WITHDRAWAL",
+                AuditAction.WITHDRAWAL,
+                dto,
+                idempotencyKey
+        );
+    }
+
+    //saved as a normal transaction with the bank's own account on the other side,
+    //so history, dashboard and statements count it like any other transaction
+    private TransactionResponseDTO moveCash(
+            Account from,
+            Account to,
+            Account customerAccount,
+            String type,
+            AuditAction auditAction,
+            CashRequestDTO dto,
+            String idempotencyKey
+    ) {
+
+        User admin = userService.getCurrentUser();
+        BigDecimal amount = dto.getAmount();
+        boolean isDeposit = to == customerAccount;
+
+        if (from.getAccountId().equals(to.getAccountId())) {
+            throw new InvalidRequestException("This account cannot be used here");
+        }
+
+        //the balance can only be checked after locking
+        accountService.lockAccounts(from, to);
+
+        if (hasKey(idempotencyKey)) {
+
+            Transaction earlier = findEarlierTransfer(admin, from, to, amount, idempotencyKey);
+
+            if (earlier != null) {
+                return transactionService.convertToTrDTO(earlier);
+            }
+        }
+
+        if (isDeposit) {
+            verifyReceiverAccount(to);
+            if (!isValidAmount(amount)) {
+                throw new InvalidTransferAmountException("Amount must be greater than zero with at most 2 decimal places");
+            }
+        } else {
+            verifySenderAccount(from, amount);
+        }
+
+        from.setBalance(from.getBalance().subtract(amount));
+        to.setBalance(to.getBalance().add(amount));
+
+        String description = dto.getDescription() == null || dto.getDescription().isBlank()
+                ? (isDeposit ? "Cash deposit" : "Cash withdrawal")
+                : dto.getDescription();
+
+        Transaction transaction = transactionService.saveTransaction(from, to, amount, description, type);
+
+        if (hasKey(idempotencyKey)) {
+            saveKey(admin, idempotencyKey, transaction);
+        }
+
+        auditLogService.logAction(
+                admin,
+                auditAction,
+                LocalDateTime.now(),
+                type + " of ₹" + amount + " for account " + customerAccount.getAccountNo()
+        );
+
+        //clears the customer's cached balance and notifies the customer after the money is saved
+        applicationEventPublisher.publishEvent(
+                TransactionCompletedEvent.builder()
+                        .transactionId(transaction.getTransactionId())
+                        .senderId(accountService.getBankAccount().getUser().getUserId())
+                        .receiverId(customerAccount.getUser().getUserId())
+                        .title(isDeposit ? "Money Deposited" : "Money Withdrawn")
+                        .notificationMessage("₹" + amount + (isDeposit
+                                ? " was deposited into your account"
+                                : " was withdrawn from your account"))
+                        .notificationType(isDeposit ? NotificationType.MONEY_RECEIVED : NotificationType.SYSTEM)
+                        .build()
+        );
+
+        return transactionService.convertToTrDTO(transaction);
+    }
+
+    private boolean hasKey(String idempotencyKey) {
+        return idempotencyKey != null && !idempotencyKey.isBlank();
+    }
+
+    private void saveKey(User user, String idempotencyKey, Transaction transaction) {
+        transferKeyRepository.save(
+                new TransferKey(
+                        null,
+                        user.getUserId(),
+                        idempotencyKey,
+                        transaction.getTransactionId(),
+                        LocalDateTime.now()
+                )
+        );
+    }
+
     private Transaction findEarlierTransfer(
-            User senderUser,
-            User receiverUser,
+            User keyOwner,
+            Account senderAccount,
+            Account receiverAccount,
             BigDecimal amount,
             String idempotencyKey
     ) {
@@ -155,17 +283,12 @@ public class PaymentService {
             throw new InvalidRequestException("Idempotency-Key can be at most 100 characters");
         }
 
-        Account receiverAccount = accountService.getUserAccount(receiverUser);
-
         //lock first and check after, so if two same requests come together the second one waits here
         //until the first is saved, and then it finds the key
-        accountService.lockAccounts(
-                accountService.getUserAccount(senderUser),
-                receiverAccount
-        );
+        accountService.lockAccounts(senderAccount, receiverAccount);
 
         TransferKey usedKey = transferKeyRepository
-                .findByUserIdAndIdempotencyKey(senderUser.getUserId(), idempotencyKey)
+                .findByUserIdAndIdempotencyKey(keyOwner.getUserId(), idempotencyKey)
                 .orElse(null);
 
         if (usedKey == null) {
@@ -178,7 +301,8 @@ public class PaymentService {
 
         //same key but a different receiver or amount is a mistake in the app, so we refuse it
         boolean sameTransfer =
-                earlierTransfer.getReceiverAccount().getAccountId().equals(receiverAccount.getAccountId())
+                earlierTransfer.getSenderAccount().getAccountId().equals(senderAccount.getAccountId())
+                        && earlierTransfer.getReceiverAccount().getAccountId().equals(receiverAccount.getAccountId())
                         && amount != null
                         && earlierTransfer.getAmount().compareTo(amount) == 0;
 
@@ -497,6 +621,40 @@ public class PaymentService {
         return request;
     }
 
+    //only the person who asked for the money can cancel, and only while it is still pending
+    @Transactional
+    public OutgoingRequest_ResponseDTO cancelRequest(Long requestId) {
+
+        PaymentRequest request =
+                paymentRequestRepository
+                        .findByIdForUpdate(requestId)
+                        .orElseThrow(() -> new RequestNotFoundException("Request not found"));
+
+        User currentUser = userService.getCurrentUser();
+
+        if (!request.getRequester().getUserId().equals(currentUser.getUserId())) {
+            throw new UnauthorizedAccessException("You are not allowed to cancel this request");
+        }
+
+        if (request.getStatus() != RequestStatus.PENDING) {
+            throw new RequestAlreadyProcessedException("Request already processed");
+        }
+
+        request.setStatus(RequestStatus.CANCELLED);
+        request.setRespondedAt(LocalDateTime.now());
+        paymentRequestRepository.save(request);
+
+        notificationService.createNotification(
+                currentUser.getUserId(),
+                request.getRequestedFrom().getUserId(),
+                "Request Cancelled",
+                currentUser.getFullName() + " cancelled the payment request of ₹" + request.getAmount(),
+                NotificationType.SYSTEM
+        );
+
+        return maptoOutgoingRequest_ResponseDTO(request);
+    }
+
     public RequestStats_ResponseDTO countOfStatus(){
         User user = userService.getCurrentUser();
         long userid = user.getUserId();
@@ -510,6 +668,9 @@ public class PaymentService {
         requestStatsResponseDTO.setApproveCount(approvedCount);
         requestStatsResponseDTO.setPendingCount(pendingCount);
         requestStatsResponseDTO.setRejectCount(rejectedCount);
+        requestStatsResponseDTO.setCancelCount(
+                paymentRequestRepository.countByStatusAndRequester_UserId(RequestStatus.CANCELLED, userid)
+        );
 
         return  requestStatsResponseDTO;
     }
