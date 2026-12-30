@@ -5,6 +5,7 @@ import com.project.BankIt_backend.common.exception.TransactionNotFoundException;
 import com.project.BankIt_backend.transaction.dto.MyTransactionResponseDTO;
 import com.project.BankIt_backend.transaction.dto.PaginatedTransactionResponseDTO;
 import com.project.BankIt_backend.payment.dto.TransactionResponseDTO;
+import com.project.BankIt_backend.user.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -51,7 +52,7 @@ public class TransactionService {
                         username
                 )
                 .stream()
-                .map(this::convertToMyTrTDTO)
+                .map(transaction -> convertToMyTrTDTO(transaction, username))
                 .toList();
 
     }
@@ -86,7 +87,7 @@ public class TransactionService {
                                 username,
                                 pageable
                         )
-                        .map(this::convertToMyTrTDTO);
+                        .map(transaction -> convertToMyTrTDTO(transaction, username));
 
         return new PaginatedTransactionResponseDTO(
                 transactionPage.getContent(),
@@ -126,11 +127,17 @@ public class TransactionService {
         );
     }
 
-    public MyTransactionResponseDTO convertToMyTrTDTO(Transaction transaction){
+    public MyTransactionResponseDTO convertToMyTrTDTO(Transaction transaction, String currentUsername){
+
+        User sender = transaction.getSenderAccount().getUser();
+        boolean sentByMe = sender.getUsername().equals(currentUsername);
+
         return new MyTransactionResponseDTO(
                 transaction.getReceiverAccount().getUser().getFullName(),
                 transaction.getAmount(),
-                transaction.getTransactionDate()
+                transaction.getTransactionDate(),
+                sender.getFullName(),
+                sentByMe ? "SENT" : "RECEIVED"
         );
     }
 

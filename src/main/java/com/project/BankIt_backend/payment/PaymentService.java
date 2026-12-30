@@ -419,7 +419,10 @@ public class PaymentService {
                 .save(request);
 
         //notifying the receiver
-        String notificationMessage =  request.getRequester().getFullName() + " has rejected your request to pay you INR" + request.getAmount();
+        String notificationMessage =  currentUser.getFullName()
+                + " rejected your payment request of ₹"
+                + request.getAmount();
+
         notificationService.createNotification(
                 userService.getCurrentUser().getUserId(),
                 request.getRequester().getUserId(),

@@ -175,14 +175,9 @@ public class AuthenticationService {
             );
         }
 
-        var userDetails =
-                loadUserByUsername(
-                        request.getUsernameOrEmail()
-                );
-
         //generate jwt token
         var jwtToken =
-                jwtService.generateToken(userDetails);
+                jwtService.generateToken(user);
         revokeAllUserToken(user);
         saveUserToken(jwtToken, user);
 

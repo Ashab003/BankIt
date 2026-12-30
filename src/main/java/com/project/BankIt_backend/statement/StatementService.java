@@ -7,14 +7,17 @@ import com.project.BankIt_backend.user.User;
 import com.project.BankIt_backend.account.AccountRepository;
 import com.project.BankIt_backend.transaction.TransactionRepository;
 import com.project.BankIt_backend.user.UserService;
+import com.project.BankIt_backend.common.exception.AccountNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.web.util.HtmlUtils;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.io.ByteArrayOutputStream;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
@@ -68,24 +71,42 @@ public class StatementService {
 
         User currentUser = userService.getCurrentUser();
 
+        //the end date itself is included, so we take everything before the next day starts
+        LocalDateTime start = startDate.atStartOfDay();
+        LocalDateTime end = endDate.plusDays(1).atStartOfDay();
+
         List<Transaction> transactions = transactionRepository.getStatementTransactions(
                 currentUser.getUserId(),
-                startDate.atStartOfDay(),
-                endDate.atTime(23,59,59)
+                start,
+                end
         );
 
         List<Account> accounts = accountRepository.findByUser_UserId(currentUser.getUserId());
+        if (accounts.isEmpty()) {
+            throw new AccountNotFoundException("Account not found");
+        }
         Account primaryAccount = accounts.get(0);
 
-        BigDecimal totalBalance = accounts.stream()
+        BigDecimal currentBalance = accounts.stream()
                 .map(Account::getBalance)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        BigDecimal totalSent = transactionRepository.getTotalSent(accounts);
-        BigDecimal totalReceived = transactionRepository.getTotalReceived(accounts);
+        //totals only for the selected dates
+        BigDecimal totalSent = BigDecimal.ZERO;
+        BigDecimal totalReceived = BigDecimal.ZERO;
 
-        long totalTransactions = transactionRepository
-                .countBySenderAccountInOrReceiverAccountIn(accounts, accounts);
+        for (Transaction transaction : transactions) {
+            if (isReceivedBy(transaction, currentUser)) {
+                totalReceived = totalReceived.add(transaction.getAmount());
+            } else {
+                totalSent = totalSent.add(transaction.getAmount());
+            }
+        }
+
+        //balance at the end date = balance now, without everything that happened after the end date
+        BigDecimal closingBalance = currentBalance
+                .subtract(transactionRepository.getTotalReceivedSince(accounts, end))
+                .add(transactionRepository.getTotalSentSince(accounts, end));
 
         DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("dd MMM yyyy");
 
@@ -94,35 +115,30 @@ public class StatementService {
         html = html.replace("{{END_DATE}}", endDate.format(dateFormatter));
 
         // Assuming your User entity has these getters
-        html = html.replace("{{FULL_NAME}}", currentUser.getFullName());
-        html = html.replace("{{EMAIL}}", currentUser.getEmail());
-        html = html.replace("{{PHONE_NUMBER}}", currentUser.getPhoneNumber());
+        html = html.replace("{{FULL_NAME}}", safeText(currentUser.getFullName()));
+        html = html.replace("{{EMAIL}}", safeText(currentUser.getEmail()));
+        html = html.replace("{{PHONE_NUMBER}}", safeText(currentUser.getPhoneNumber()));
         html = html.replace("{{ACCOUNT_NUMBER}}", primaryAccount.getAccountNo());
 
         // 2. REPLACING TOTALS
-        html = html.replace("{{CURRENT_BALANCE}}", totalBalance.toString());
+        html = html.replace("{{CURRENT_BALANCE}}", currentBalance.toString());
         html = html.replace("{{TOTAL_SENT}}", totalSent.toString());
         html = html.replace("{{TOTAL_RECEIVED}}", totalReceived.toString());
-        html = html.replace("{{TOTAL_TRANSACTIONS}}", String.valueOf(totalTransactions));
-        html = html.replace("{{CLOSING_BALANCE}}", totalBalance.toString());
+        html = html.replace("{{TOTAL_TRANSACTIONS}}", String.valueOf(transactions.size()));
+        html = html.replace("{{CLOSING_BALANCE}}", closingBalance.toString());
 
         StringBuilder transactionRows = new StringBuilder();
 
         for(Transaction transaction : transactions) {
 
             // Determine amount color (Green for positive/received, Dark for negative/sent)
-            boolean isPositive =
-                    transaction.getReceiverAccount()
-                            .getUser()
-                            .getUserId()
-                            .equals(currentUser.getUserId());
+            boolean isPositive = isReceivedBy(transaction, currentUser);
             String amountClass = isPositive ? "amount-positive" : "amount-negative";
-            String amountPrefix = isPositive ? "+" : ""; // Negative numbers usually have their own minus sign
+            String amountPrefix = isPositive ? "+" : "-"; // amounts are stored as positive, so we add the sign
 
             // Determine badge color based on status
-            String statusLower = transaction.getStatus().toLowerCase();
             String badgeClass =
-                    statusLower.equals("success")
+                    "success".equalsIgnoreCase(transaction.getStatus())
                             ? "badge-completed"
                             : "badge-pending";
 
@@ -137,19 +153,42 @@ public class StatementService {
             </tr>
             """.formatted(
                     transaction.getTransactionDate().format(dateFormatter), // Format date nicely
-                    transaction.getTransactionType(),
-                    transaction.getReferenceNumber(),
-                    transaction.getDescription(),
+                    safeText(transaction.getTransactionType()),
+                    safeText(transaction.getReferenceNumber()),
+                    safeText(transaction.getDescription()),
                     amountClass,
                     amountPrefix,
                     transaction.getAmount(),
                     badgeClass,
-                    transaction.getStatus()
+                    safeText(transaction.getStatus())
             ));
         }
 
         html = html.replace("{{TRANSACTION_ROWS}}", transactionRows.toString());
 
         return html;
+    }
+
+    private boolean isReceivedBy(Transaction transaction, User user) {
+        return transaction.getReceiverAccount()
+                .getUser()
+                .getUserId()
+                .equals(user.getUserId());
+    }
+
+    //text typed by users can contain characters like & or < which break the PDF, so we make it safe here
+    private String safeText(String text) {
+
+        if (text == null || text.isBlank()) {
+            return "-";
+        }
+
+        //removing characters which are not allowed in XML at all
+        String allowedOnly = text.replaceAll(
+                "[^\\x09\\x0A\\x0D\\x20-\\uD7FF\\uE000-\\uFFFD\\x{10000}-\\x{10FFFF}]",
+                ""
+        );
+
+        return HtmlUtils.htmlEscape(allowedOnly, "UTF-8");
     }
 }

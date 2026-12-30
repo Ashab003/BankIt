@@ -80,7 +80,7 @@ public class NotificationService {
                 NotificationDTO.builder()
                         .title(title)
                         .message(message)
-                        .type(NotificationType.MONEY_RECEIVED.name())
+                        .type(type.name())
                         .timestamp(LocalDateTime.now())
                         .build(),
 

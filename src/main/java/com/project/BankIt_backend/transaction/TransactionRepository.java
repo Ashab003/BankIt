@@ -35,34 +35,43 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
             Pageable pageable
     );
 
-    long countBySenderAccountInOrReceiverAccountIn(
-            List<Account> senderAccounts,
-            List<Account> receiverAccounts
+    // counts transactions of the given accounts from this time onwards
+    @Query("""
+       SELECT COUNT(t)
+       FROM Transaction t
+       WHERE (t.senderAccount IN :accounts OR t.receiverAccount IN :accounts)
+       AND t.transactionDate >= :from
+       """)
+    long countTransactionsSince(
+            @Param("accounts") List<Account> accounts,
+            @Param("from") LocalDateTime from
     );
 
-    // Calculates total money sent from the given accounts, returns 0 if no transactions exist.
+    // total money sent from the given accounts from this time onwards, returns 0 if there is none
     @Query("""
        SELECT COALESCE(SUM(t.amount),0)
        FROM Transaction t
        WHERE t.senderAccount IN :accounts
+       AND t.transactionDate >= :from
        """)
-    BigDecimal getTotalSent(
-            @Param("accounts")
-            List<Account> accounts
+    BigDecimal getTotalSentSince(
+            @Param("accounts") List<Account> accounts,
+            @Param("from") LocalDateTime from
     );
 
-    // Calculates total money received from the given accounts; returns 0 if no transactions exist.
+    // total money received by the given accounts from this time onwards, returns 0 if there is none
     @Query("""
        SELECT COALESCE(SUM(t.amount),0)
        FROM Transaction t
        WHERE t.receiverAccount IN :accounts
+       AND t.transactionDate >= :from
        """)
-    BigDecimal getTotalReceived(
-            @Param("accounts")
-            List<Account> accounts
+    BigDecimal getTotalReceivedSince(
+            @Param("accounts") List<Account> accounts,
+            @Param("from") LocalDateTime from
     );
 
-    //takes a userId and a date range (startDate to endDate), pulls every transaction
+    //takes a userId and a time range (from start, up to but not including end), pulls every transaction
     // where that user was involved as either the sender or receiver during
     // that time window, sorts them from newest to oldest, and returns them
     // as a clean List<Transaction>
@@ -77,13 +86,13 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
             t.receiverAccount.user.userId = :userId
         )
         AND
-        t.transactionDate BETWEEN :startDate AND :endDate
+        t.transactionDate >= :start AND t.transactionDate < :end
         ORDER BY t.transactionDate DESC
     """)
     List<Transaction> getStatementTransactions(
             @Param("userId") Long userId,
-            @Param("startDate") LocalDateTime startDate,
-            @Param("endDate") LocalDateTime endDate
+            @Param("start") LocalDateTime start,
+            @Param("end") LocalDateTime end
     );
 
     @Query("""

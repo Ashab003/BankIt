@@ -129,13 +129,20 @@ public class BeneficiaryService {
                     "You are not authorized to delete this beneficiary.");
         }
 
+        String removedAccountNo = beneficiary.getBeneficiaryAccount().getAccountNo();
+
         beneficiaryRepository.delete(beneficiary);
+
+        //beneficiary count changed, so the cached dashboard is old now
+        cacheManager
+                .getCache("data_analytics")
+                .evict(currentUser.getUserId());
 
         auditLogService.logAction(
                 currentUser,
                 AuditAction.BENEFICIARY_REMOVED,
                 LocalDateTime.now(),
-                "Removed beneficiary: " + beneficiary.getUser().getUsername()
+                "Removed beneficiary account: " + removedAccountNo
         );
     }
 

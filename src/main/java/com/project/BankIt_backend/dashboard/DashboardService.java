@@ -12,6 +12,8 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -35,23 +37,29 @@ public class DashboardService {
                         userId
                 );
 
-        //counts total transactions
+        //1st of this month at 00:00
+        LocalDateTime startOfMonth =
+                LocalDate.now()
+                        .withDayOfMonth(1)
+                        .atStartOfDay();
+
+        //counts transactions of this month
         Long transactionCount =
                 transactionRepository
-                        .countBySenderAccountInOrReceiverAccountIn(
+                        .countTransactionsSince(
                                 accounts,
-                                accounts
+                                startOfMonth
                         );
 
-        //total money sent from a specific list of accounts
+        //money sent this month
         BigDecimal moneySent =
                 transactionRepository
-                        .getTotalSent(accounts);
+                        .getTotalSentSince(accounts, startOfMonth);
 
-        //total money received
+        //money received this month
         BigDecimal moneyReceived =
                 transactionRepository
-                        .getTotalReceived(accounts);
+                        .getTotalReceivedSince(accounts, startOfMonth);
 
         //get balance from every account and add up to (for now there is only one account per user but multiple accounts are possible)
         BigDecimal totalBalance = accounts.stream()

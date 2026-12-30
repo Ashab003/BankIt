@@ -13,4 +13,6 @@ public class MyTransactionResponseDTO {
     private String receiverUsername;
     private BigDecimal amount;
     private LocalDateTime localDateTime;
+    private String senderUsername;
+    private String direction; //SENT or RECEIVED, for the logged in user
 }
