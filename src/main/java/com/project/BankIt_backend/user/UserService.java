@@ -1,5 +1,6 @@
 package com.project.BankIt_backend.user;
 
+import com.project.BankIt_backend.common.exception.InvalidRequestException;
 import com.project.BankIt_backend.common.exception.UsernameNotFoundException;
 import com.project.BankIt_backend.user.dto.FullNameResponseDTO;
 import com.project.BankIt_backend.user.dto.UpdateUserDTO;
@@ -26,13 +27,13 @@ public class UserService {
 
     public User getUserById(Long id){
         return userRepository.findByUserId(id).orElseThrow(
-                () -> new RuntimeException("User not found by id: " + id)
+                () -> new UsernameNotFoundException("User not found by id: " + id)
         );
     }
 
     public User getUserByUsername(String username){
         return userRepository.findByUsername(username).orElseThrow(
-                ()-> new RuntimeException(("User Not found with the Username: " + username))
+                () -> new UsernameNotFoundException("User not found with the username: " + username)
         );
     }
 
@@ -108,7 +109,7 @@ public class UserService {
         return userRepository
                 .findByUsername(username)
                 .orElseThrow(() ->
-                        new RuntimeException("User not found"));
+                        new UsernameNotFoundException("User not found"));
     }
 
     public FullNameResponseDTO getUserFullName() {
@@ -129,6 +130,11 @@ public class UserService {
 
     public User getUserByPhoneNumberOrEmail(String PhoneNumberOrEmail) {
 
+        //without this, an empty value would match any user who has no phone number
+        if (PhoneNumberOrEmail == null || PhoneNumberOrEmail.isBlank()) {
+            throw new UsernameNotFoundException("User not found");
+        }
+
         return userRepository.findByPhoneNumber(PhoneNumberOrEmail)
                 .or(() -> userRepository.findByEmail(PhoneNumberOrEmail))
                 .orElseThrow(() ->
@@ -141,12 +147,12 @@ public class UserService {
 
         User user = userRepository.findById(userId)
                 .orElseThrow(() ->
-                        new RuntimeException(
+                        new UsernameNotFoundException(
                                 "User not found with id: " + userId
                         ));
 
         if ("DELETED".equalsIgnoreCase(user.getStatus())) {
-            throw new RuntimeException(
+            throw new InvalidRequestException(
                     "User is already deleted"
             );
         }

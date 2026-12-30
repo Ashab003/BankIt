@@ -4,6 +4,7 @@ import com.project.BankIt_backend.beneficiary.dto.BeneficiaryAddRequestDTO;
 import com.project.BankIt_backend.beneficiary.dto.BeneficiaryAddResponseDTO;
 import com.project.BankIt_backend.beneficiary.dto.BeneficiarySearchResponseDTO;
 import com.project.BankIt_backend.beneficiary.dto.MyBeneficiaryResponseDTO;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -29,7 +30,7 @@ public class BeneficiaryController {
 
     @PostMapping("/add")
     public ResponseEntity<BeneficiaryAddResponseDTO> addBeneficiary(
-            @RequestBody BeneficiaryAddRequestDTO dto) {
+            @Valid @RequestBody BeneficiaryAddRequestDTO dto) {
 
         BeneficiaryAddResponseDTO response =
                 beneficiaryService.addBeneficiary(dto);

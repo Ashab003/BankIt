@@ -16,7 +16,7 @@ public class ResetPasswordRequestDTO {
     @Email
     private String email;
 
-    @NotBlank @Size(min = 8)
+    @NotBlank @Size(min = 8, max = 72, message = "Password must be 8 to 72 characters long")
     private String newPassword;
 
     @NotBlank

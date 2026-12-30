@@ -4,6 +4,7 @@ import com.project.BankIt_backend.account.dto.BalanceResponseDTO;
 import com.project.BankIt_backend.audit.AuditLogService;
 import com.project.BankIt_backend.user.User;
 import com.project.BankIt_backend.common.enums.AuditAction;
+import com.project.BankIt_backend.common.exception.AccountNotFoundException;
 import com.project.BankIt_backend.user.UserRepository;
 import com.project.BankIt_backend.user.UserService;
 import jakarta.persistence.EntityManager;
@@ -14,12 +15,15 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
 @Service
 public class AccountService {
+
+    private static final SecureRandom RANDOM = new SecureRandom();
 
     @Autowired
     private AccountRepository accountRepository;
@@ -57,14 +61,22 @@ public class AccountService {
     }
 
     public String generateAccountNumber(){
-        return String.valueOf((long) (Math.random() * 9_000_000_000L) + 1_000_000_000L);
+
+        String accountNo;
+
+        //try again if some other account already has this number
+        do {
+            accountNo = String.valueOf(RANDOM.nextLong(1_000_000_000L, 10_000_000_000L));
+        } while (accountRepository.existsByAccountNo(accountNo));
+
+        return accountNo;
     }
 
     public Optional<Account> getDetails(String accountNo){
         return Optional.of(
                 accountRepository.findByAccountNo(accountNo)
                         .orElseThrow(
-                                () -> new RuntimeException("Account with this Id not found")
+                                () -> new AccountNotFoundException("Account with this Id not found")
                         )
         );
     }
@@ -91,7 +103,7 @@ public class AccountService {
 
     public BigDecimal getCurrentBalance(String accountNo){
         Account account = accountRepository.findByAccountNo(accountNo)
-                .orElseThrow(() -> new RuntimeException("Account not found"));
+                .orElseThrow(() -> new AccountNotFoundException("Account not found"));
         return account.getBalance();
     }
 
@@ -115,7 +127,7 @@ public class AccountService {
                 .stream()
                 .findFirst()
                 .orElseThrow(() ->
-                        new RuntimeException(
+                        new AccountNotFoundException(
                                 "Account not found"
                         ));
     }

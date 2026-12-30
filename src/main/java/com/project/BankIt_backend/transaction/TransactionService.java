@@ -1,6 +1,7 @@
 package com.project.BankIt_backend.transaction;
 
 import com.project.BankIt_backend.account.Account;
+import com.project.BankIt_backend.common.exception.InvalidRequestException;
 import com.project.BankIt_backend.common.exception.TransactionNotFoundException;
 import com.project.BankIt_backend.transaction.dto.MyTransactionResponseDTO;
 import com.project.BankIt_backend.transaction.dto.PaginatedTransactionResponseDTO;
@@ -63,6 +64,13 @@ public class TransactionService {
             int size
     )
     {
+        if (page < 0) {
+            throw new InvalidRequestException("Page cannot be negative");
+        }
+        if (size < 1 || size > 100) {
+            throw new InvalidRequestException("Size must be between 1 and 100");
+        }
+
         String username = SecurityContextHolder
                 .getContext()
                 .getAuthentication()

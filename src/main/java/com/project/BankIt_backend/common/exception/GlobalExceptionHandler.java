@@ -1,16 +1,26 @@
 package com.project.BankIt_backend.common.exception;
 
 import com.project.BankIt_backend.common.exception.dto.ErrorResponse;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 import java.util.HashMap;
 import java.util.Map;
 import org.springframework.security.authentication.BadCredentialsException;
 
 @RestControllerAdvice
+@Slf4j
 public class GlobalExceptionHandler {
 
     // DTO Validation Errors
@@ -33,21 +43,188 @@ public class GlobalExceptionHandler {
                 .body(errors);
     }
 
+    // anything we did not expect: details go to the log only, never to the client
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGenericException(Exception ex) {
 
-        System.out.println("\nGENERIC HANDLER\n");
-
-        ex.printStackTrace();
-
-        System.out.println("\nEXCEPTION TYPE = " + ex.getClass().getName() + "\n");
+        log.error("Unexpected error", ex);
 
         return ResponseEntity
                 .status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(new ErrorResponse(
                         "INTERNAL_SERVER_ERROR",
-                        ex.getMessage()
+                        "Something went wrong. Please try again later."
                 ));
+    }
+
+    // logged in, but without the needed role
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ErrorResponse> accessDenied(
+            AccessDeniedException ex
+    ) {
+
+        return ResponseEntity
+                .status(HttpStatus.FORBIDDEN)
+                .body(
+                        new ErrorResponse(
+                                "ACCESS_DENIED",
+                                "You are not allowed to do this"
+                        )
+                );
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ErrorResponse> urlNotFound(
+            NoResourceFoundException ex
+    ) {
+
+        return ResponseEntity
+                .status(HttpStatus.NOT_FOUND)
+                .body(
+                        new ErrorResponse(
+                                "URL_NOT_FOUND",
+                                "This URL does not exist"
+                        )
+                );
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ErrorResponse> methodNotAllowed(
+            HttpRequestMethodNotSupportedException ex
+    ) {
+
+        return ResponseEntity
+                .status(HttpStatus.METHOD_NOT_ALLOWED)
+                .body(
+                        new ErrorResponse(
+                                "METHOD_NOT_ALLOWED",
+                                ex.getMessage()
+                        )
+                );
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<ErrorResponse> mediaTypeNotSupported(
+            HttpMediaTypeNotSupportedException ex
+    ) {
+
+        return ResponseEntity
+                .status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
+                .body(
+                        new ErrorResponse(
+                                "UNSUPPORTED_MEDIA_TYPE",
+                                "Request body must be JSON"
+                        )
+                );
+    }
+
+    // broken JSON, or text where a number is expected
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ErrorResponse> unreadableBody(
+            HttpMessageNotReadableException ex
+    ) {
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(
+                        new ErrorResponse(
+                                "INVALID_REQUEST",
+                                "Request body is missing or not valid"
+                        )
+                );
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ErrorResponse> wrongParameterType(
+            MethodArgumentTypeMismatchException ex
+    ) {
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(
+                        new ErrorResponse(
+                                "INVALID_REQUEST",
+                                "Invalid value for " + ex.getName()
+                        )
+                );
+    }
+
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<ErrorResponse> missingParameter(
+            MissingServletRequestParameterException ex
+    ) {
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(
+                        new ErrorResponse(
+                                "INVALID_REQUEST",
+                                ex.getParameterName() + " is required"
+                        )
+                );
+    }
+
+    @ExceptionHandler(InvalidRequestException.class)
+    public ResponseEntity<ErrorResponse> invalidRequest(
+            InvalidRequestException ex
+    ) {
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(
+                        new ErrorResponse(
+                                "INVALID_REQUEST",
+                                ex.getMessage()
+                        )
+                );
+    }
+
+    @ExceptionHandler(DuplicateUserException.class)
+    public ResponseEntity<ErrorResponse> duplicateUser(
+            DuplicateUserException ex
+    ) {
+
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(
+                        new ErrorResponse(
+                                "USER_ALREADY_EXISTS",
+                                ex.getMessage()
+                        )
+                );
+    }
+
+    @ExceptionHandler(NotificationNotFoundException.class)
+    public ResponseEntity<ErrorResponse> notificationNotFound(
+            NotificationNotFoundException ex
+    ) {
+
+        return ResponseEntity
+                .status(HttpStatus.NOT_FOUND)
+                .body(
+                        new ErrorResponse(
+                                "NOTIFICATION_NOT_FOUND",
+                                ex.getMessage()
+                        )
+                );
+    }
+
+    // the database refused the data, we log the SQL details but never return them
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorResponse> dataConflict(
+            DataIntegrityViolationException ex
+    ) {
+
+        log.error("Database rejected the data", ex);
+
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(
+                        new ErrorResponse(
+                                "DATA_CONFLICT",
+                                "This data could not be saved because it conflicts with existing data"
+                        )
+                );
     }
 
     @ExceptionHandler(BadCredentialsException.class)
@@ -196,7 +373,7 @@ public class GlobalExceptionHandler {
     ) {
 
         return ResponseEntity
-                .status(HttpStatus.UNAUTHORIZED)
+                .status(HttpStatus.FORBIDDEN)
                 .body(
                         new ErrorResponse(
                                 "UNAUTHORIZED_ACCESS",
@@ -331,7 +508,7 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.CONFLICT) //409
                 .body(
                         new ErrorResponse(
-                                "REQUEST_NOT_FOUND",
+                                "REQUEST_ALREADY_PROCESSED",
                                 ex.getMessage()
                         )
                 );

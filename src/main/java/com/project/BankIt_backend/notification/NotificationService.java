@@ -1,6 +1,7 @@
 package com.project.BankIt_backend.notification;
 
 import com.project.BankIt_backend.common.enums.NotificationType;
+import com.project.BankIt_backend.common.exception.NotificationNotFoundException;
 import com.project.BankIt_backend.common.exception.UnauthorizedAccessException;
 import com.project.BankIt_backend.notification.dto.NotificationCountDTO;
 import com.project.BankIt_backend.notification.dto.NotificationDTO;
@@ -114,6 +115,10 @@ public class NotificationService {
 
         Notification notification = notificationRepository
                 .getNotificationByNotificationId(notificationId);
+
+        if (notification == null) {
+            throw new NotificationNotFoundException("Notification not found");
+        }
 
         if (!notification.getReceiver().getUserId()
                 .equals(currentUser.getUserId())) {

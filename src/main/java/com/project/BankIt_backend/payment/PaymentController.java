@@ -21,16 +21,17 @@ public class PaymentController {
 
     @PostMapping("/transfer")
     public ResponseEntity<TransactionResponseDTO> transferMoney(
-            @Valid @RequestBody TransferRequestDTO transferRequestDTO) {
+            @Valid @RequestBody TransferRequestDTO transferRequestDTO,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
 
-        TransactionResponseDTO response = paymentService.transferMoney(transferRequestDTO);
+        TransactionResponseDTO response = paymentService.transferMoney(transferRequestDTO, idempotencyKey);
 
         return ResponseEntity.ok(response);
     }
 
     @PostMapping("/send-request")
     public ResponseEntity<SendRequest_ResponseDTO> sendRequest(
-            @RequestBody SendRequestDTO requestDTO){
+            @Valid @RequestBody SendRequestDTO requestDTO){
 
         User requestedUser =
                 paymentService.sendRequest(requestDTO);

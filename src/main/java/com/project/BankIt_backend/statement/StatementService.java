@@ -8,6 +8,7 @@ import com.project.BankIt_backend.account.AccountRepository;
 import com.project.BankIt_backend.transaction.TransactionRepository;
 import com.project.BankIt_backend.user.UserService;
 import com.project.BankIt_backend.common.exception.AccountNotFoundException;
+import com.project.BankIt_backend.common.exception.InvalidRequestException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.web.util.HtmlUtils;
@@ -32,6 +33,10 @@ public class StatementService {
     public byte[] generateStatementPdf(
             LocalDate startDate,
             LocalDate endDate) throws Exception {
+
+        if (endDate.isBefore(startDate)) {
+            throw new InvalidRequestException("End date cannot be before start date");
+        }
 
         String html =
                 generateStatementHtml(

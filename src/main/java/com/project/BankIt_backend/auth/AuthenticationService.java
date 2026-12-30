@@ -31,7 +31,6 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import java.lang.IllegalArgumentException;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -56,7 +55,11 @@ public class AuthenticationService {
     private final EmailService emailService;
 
     //FOR REGULAR USER
+    //all or nothing: if creating the account fails, the user is not saved either
+    @Transactional
     public RegisterResponseDTO registerUser(RegisterRequestDTO userDTO) {
+
+        checkUserIsNew(userDTO);
 
         // Initializing a blank User Entity object
         User user = new User();
@@ -98,7 +101,10 @@ public class AuthenticationService {
     }
 
     //FOR ADMIN ONLY
+    @Transactional
     public RegisterResponseDTO registerAdmin(RegisterRequestDTO userDto) {
+
+        checkUserIsNew(userDto);
 
         User user = new User();
         user.setFullName(userDto.getFullName());
@@ -126,6 +132,16 @@ public class AuthenticationService {
         );
 
         return toRegisterResponse(savedAdmin);
+    }
+
+    private void checkUserIsNew(RegisterRequestDTO dto) {
+
+        if (userRepository.existsByUsername(dto.getUsername())) {
+            throw new DuplicateUserException("This username is already taken");
+        }
+        if (userRepository.existsByEmail(dto.getEmail())) {
+            throw new DuplicateUserException("This email is already registered");
+        }
     }
 
     private RegisterResponseDTO toRegisterResponse(User user) {
@@ -224,7 +240,7 @@ public class AuthenticationService {
         if (!request.getNewPassword()
                 .equals(request.getConfirmPassword())) {
 
-            throw new IllegalArgumentException(
+            throw new InvalidRequestException(
                     "New password and confirm password do not match"
             );
         }
@@ -234,7 +250,7 @@ public class AuthenticationService {
                 request.getNewPassword(),
                 user.getPassword())) {
 
-            throw new IllegalArgumentException(
+            throw new InvalidRequestException(
                     "New password must be different from current password"
             );
         }
@@ -439,7 +455,7 @@ public class AuthenticationService {
                 requestDTO.getNewPassword(),
                 user.getPassword())) {
 
-            throw new IllegalArgumentException(
+            throw new InvalidRequestException(
                     "New password must be different from current password"
             );
         }

@@ -40,6 +40,7 @@ public class PaymentService {
     private final UserDetailsService userDetailsService;
     private final UserService userService;
     private final PaymentRequestRepository paymentRequestRepository;
+    private final TransferKeyRepository transferKeyRepository;
     private final AccountService accountService;
     private final TransactionService transactionService;
     private final NotificationService notificationService;
@@ -87,9 +88,11 @@ public class PaymentService {
         }
     }
 
+    //idempotencyKey is optional, the same key always means the same transfer, so it is paid only once
     @Transactional
     public TransactionResponseDTO transferMoney(
-            TransferRequestDTO dto
+            TransferRequestDTO dto,
+            String idempotencyKey
     ) {
 
         //get the sender
@@ -103,6 +106,19 @@ public class PaymentService {
                                 dto.getRecipientIdentifier()
                         );
 
+        boolean hasKey = idempotencyKey != null && !idempotencyKey.isBlank();
+
+        if (hasKey) {
+
+            Transaction earlierTransfer =
+                    findEarlierTransfer(senderUser, receiverUser, dto.getAmount(), idempotencyKey);
+
+            //already paid with this key, so return the first result and don't pay again
+            if (earlierTransfer != null) {
+                return transactionService.convertToTrDTO(earlierTransfer);
+            }
+        }
+
         //now here is the main part where transfer of money is happening and the tables are being effect here
         Transaction transaction =
                 performTransfer(
@@ -112,18 +128,65 @@ public class PaymentService {
                         dto.getDescription()
                 );
 
+        //saved together with the transfer, if the transfer fails the key is not used up
+        if (hasKey) {
+            transferKeyRepository.save(
+                    new TransferKey(
+                            null,
+                            senderUser.getUserId(),
+                            idempotencyKey,
+                            transaction.getTransactionId(),
+                            LocalDateTime.now()
+                    )
+            );
+        }
 
-        return new TransactionResponseDTO(
-                transaction.getTransactionId(),
-                transaction.getSenderAccount().getAccountNo(),
-                transaction.getReceiverAccount().getAccountNo(),
-                transaction.getAmount(),
-                transaction.getTransactionType(),
-                transaction.getStatus(),
-                transaction.getReferenceNumber(),
-                transaction.getDescription(),
-                transaction.getTransactionDate()
+        return transactionService.convertToTrDTO(transaction);
+    }
+
+    private Transaction findEarlierTransfer(
+            User senderUser,
+            User receiverUser,
+            BigDecimal amount,
+            String idempotencyKey
+    ) {
+
+        if (idempotencyKey.length() > 100) {
+            throw new InvalidRequestException("Idempotency-Key can be at most 100 characters");
+        }
+
+        Account receiverAccount = accountService.getUserAccount(receiverUser);
+
+        //lock first and check after, so if two same requests come together the second one waits here
+        //until the first is saved, and then it finds the key
+        accountService.lockAccounts(
+                accountService.getUserAccount(senderUser),
+                receiverAccount
         );
+
+        TransferKey usedKey = transferKeyRepository
+                .findByUserIdAndIdempotencyKey(senderUser.getUserId(), idempotencyKey)
+                .orElse(null);
+
+        if (usedKey == null) {
+            return null;
+        }
+
+        Transaction earlierTransfer = transactionRepository
+                .findById(usedKey.getTransactionId())
+                .orElseThrow(() -> new TransactionNotFoundException("Transaction not found"));
+
+        //same key but a different receiver or amount is a mistake in the app, so we refuse it
+        boolean sameTransfer =
+                earlierTransfer.getReceiverAccount().getAccountId().equals(receiverAccount.getAccountId())
+                        && amount != null
+                        && earlierTransfer.getAmount().compareTo(amount) == 0;
+
+        if (!sameTransfer) {
+            throw new InvalidRequestException("This Idempotency-Key was already used for a different transfer");
+        }
+
+        return earlierTransfer;
     }
 
     @Transactional
