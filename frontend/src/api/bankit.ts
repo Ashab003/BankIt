@@ -7,6 +7,8 @@ import type {
   AuditLog,
   Beneficiary,
   BeneficiarySearchResult,
+  ChatMessage,
+  Conversation,
   Dashboard,
   FraudAlert,
   FraudAlertPage,
@@ -16,6 +18,7 @@ import type {
   OutgoingRequest,
   RequestCounts,
   Transaction,
+  TransactionCategory,
   TransactionPage,
   User,
 } from '../types';
@@ -68,7 +71,7 @@ export const getDashboard = () => request<Dashboard>('GET', '/dashboard');
 
 // The same key always means the same transfer, so sending it twice pays only once
 export const transferMoney = (
-  data: { recipientIdentifier: string; amount: string; description: string },
+  data: { recipientIdentifier: string; amount: string; description: string; category: TransactionCategory | null },
   idempotencyKey: string,
 ) =>
   request<Transaction>('POST', '/payment/transfer', { body: data, headers: { 'Idempotency-Key': idempotencyKey } });
@@ -122,6 +125,20 @@ export const getUnreadCount = () => request<{ count: number }>('GET', '/notifica
 export const markAsRead = (notificationId: number) => request<void>('PATCH', `/notification/${notificationId}/read`);
 
 export const markAllAsRead = () => request<void>('PATCH', '/notification/read-all');
+
+// ---------- assistant ----------
+
+export const getConversations = () => request<Conversation[]>('GET', '/assistant/conversations');
+
+export const startConversation = () => request<Conversation>('POST', '/assistant/conversations');
+
+export const getConversationMessages = (id: string) =>
+  request<ChatMessage[]>('GET', `/assistant/conversations/${id}/messages`);
+
+export const askAssistant = (id: string, message: string) =>
+  request<{ answer: string }>('POST', `/assistant/conversations/${id}/messages`, { body: { message } });
+
+export const deleteConversation = (id: string) => request<void>('DELETE', `/assistant/conversations/${id}`);
 
 // ---------- admin ----------
 

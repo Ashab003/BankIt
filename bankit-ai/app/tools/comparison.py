@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 from app.clients.models import CategoryTotal
 from app.tools.context import AssistantContext
+from app.tools.words import codes_to_words
 
 
 class Change(BaseModel):
@@ -44,7 +45,7 @@ def _compare_categories(
         )
         for name in dict.fromkeys([*now, *before])
     ]
-    return [change.model_dump(mode="json") for change in changes]
+    return [codes_to_words(change.model_dump(mode="json"), "category") for change in changes]
 
 
 @tool

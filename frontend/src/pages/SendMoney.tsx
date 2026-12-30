@@ -7,11 +7,14 @@ import PageHeader from '../components/PageHeader';
 import StatusBadge from '../components/StatusBadge';
 import { useIdempotencyKey } from '../hooks/useIdempotencyKey';
 import { useLoad } from '../hooks/useLoad';
-import type { Transaction } from '../types';
-import { formatDateTime, formatMoney } from '../utils/format';
+import type { Transaction, TransactionCategory } from '../types';
+import { formatDateTime, formatLabel, formatMoney } from '../utils/format';
 import { checkAmount, checkRequired, onlyErrors } from '../utils/validate';
 
 const quickAmounts = ['500', '1000', '2000', '5000'];
+const categories: TransactionCategory[] = [
+  'FOOD', 'SHOPPING', 'RENT', 'BILLS', 'TRAVEL', 'HEALTH', 'ENTERTAINMENT', 'OTHER',
+];
 
 export default function SendMoney() {
   // the beneficiaries page passes the email of the chosen person
@@ -19,6 +22,7 @@ export default function SendMoney() {
   const [recipient, setRecipient] = useState<string>(location.state?.recipient ?? '');
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
+  const [category, setCategory] = useState<TransactionCategory | ''>('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [confirming, setConfirming] = useState(false);
   const [receipt, setReceipt] = useState<Transaction | null>(null);
@@ -53,7 +57,9 @@ export default function SendMoney() {
       amount: amount.trim(),
       description: description.trim(),
     };
-    setReceipt(await transferMoney(payment, idempotency.keyFor(payment)));
+    // the key is made without the category. If the connection was lost and only the category is
+    // changed after that, it is still the same payment and the money is not sent twice
+    setReceipt(await transferMoney({ ...payment, category: category || null }, idempotency.keyFor(payment)));
     idempotency.finish();
   }
 
@@ -62,6 +68,7 @@ export default function SendMoney() {
     setRecipient('');
     setAmount('');
     setDescription('');
+    setCategory('');
   }
 
   if (receipt) {
@@ -122,6 +129,17 @@ export default function SendMoney() {
           </div>
           <Field label="Description (optional)" value={description} maxLength={255}
             onChange={(event) => setDescription(event.target.value)} />
+          <div className="field">
+            <label htmlFor="category">Category (optional)</label>
+            <select id="category" value={category} aria-describedby="category-hint"
+              onChange={(event) => setCategory(event.target.value as TransactionCategory | '')}>
+              <option value="">No category</option>
+              {categories.map((name) => <option key={name} value={name}>{formatLabel(name)}</option>)}
+            </select>
+            <p id="category-hint" className="field-hint">
+              Lets the assistant show what you spend on. The recipient does not see it.
+            </p>
+          </div>
           <button className="button">Continue</button>
         </form>
       </section>
@@ -137,6 +155,8 @@ export default function SendMoney() {
               <dd>{formatMoney(amount)}</dd>
               <dt>Description</dt>
               <dd>{description.trim() || '-'}</dd>
+              <dt>Category</dt>
+              <dd>{category ? formatLabel(category) : '-'}</dd>
             </dl>
           }
           confirmLabel="Send money"

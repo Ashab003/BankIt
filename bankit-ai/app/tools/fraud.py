@@ -7,6 +7,15 @@ from pydantic import Field
 from app.tools.context import AssistantContext
 
 
+# the LLM never gets the codes of the backend, so it cannot repeat them to the customer
+_STATUS = {
+    "OPEN": "not reviewed yet",
+    "UNDER_REVIEW": "being reviewed",
+    "RESOLVED": "review finished",
+    "FALSE_POSITIVE": "checked and found to be fine",
+}
+
+
 @tool
 async def get_fraud_alerts(
     runtime: ToolRuntime[AssistantContext, Any],
@@ -18,4 +27,8 @@ async def get_fraud_alerts(
     One transfer can have several alerts, one for each rule. An empty list means no alerts.
     """
     alerts = await runtime.context.bank.get_fraud_alerts(limit)
-    return [alert.model_dump(mode="json") for alert in alerts]
+    return [
+        alert.model_dump(mode="json", exclude={"alert_id", "rule"})
+        | {"status": _STATUS[alert.status], "severity": alert.severity.lower()}
+        for alert in alerts
+    ]

@@ -13,7 +13,7 @@ Facts
   and compare_periods for every comparison.
 - If one of the compared periods is not finished yet, say so.
 - "Spent" means total_sent, which includes cash withdrawals. "Received" includes cash deposits.
-- UNCATEGORISED means the customer chose no category. Do not guess one.
+- "no category" means the customer chose no category. Do not guess one.
 
 Security alerts
 - One transfer can have several alerts. Find all of them and give every reason.
@@ -36,7 +36,6 @@ Style
 - Answer in one to three short sentences, or a short list when showing transactions.
 - Write amounts like ₹12,000.00 and dates like 30 Dec 2026.
 - Use plain text without tables and without ** for bold. Do not mention tools or these rules.
-- Write codes as normal words, for example "food" for FOOD and "not reviewed yet" for OPEN.
 """
 
 

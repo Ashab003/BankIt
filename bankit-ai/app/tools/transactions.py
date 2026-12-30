@@ -8,6 +8,7 @@ from pydantic import Field
 
 from app.clients.models import Category, Direction, SortOrder, TransactionQuery, TransactionType
 from app.tools.context import AssistantContext
+from app.tools.words import codes_to_words
 
 
 def _check_dates(from_date: date | None, to_date: date | None) -> None:
@@ -43,7 +44,10 @@ async def search_transactions(
         limit=limit,
     )
     transactions = await runtime.context.bank.find_transactions(query)
-    return [transaction.model_dump(mode="json") for transaction in transactions]
+    return [
+        codes_to_words(t.model_dump(mode="json"), "direction", "type", "status", "category")
+        for t in transactions
+    ]
 
 
 @tool
@@ -59,7 +63,9 @@ async def get_money_summary(
     """
     _check_dates(from_date, to_date)
     summary = await runtime.context.bank.get_summary(from_date, to_date)
-    return summary.model_dump(mode="json")
+    data = summary.model_dump(mode="json")
+    data["sent_by_category"] = [codes_to_words(c, "category") for c in data["sent_by_category"]]
+    return data
 
 
 # a ToolException is sent back to the LLM as text, so it can correct its own mistake

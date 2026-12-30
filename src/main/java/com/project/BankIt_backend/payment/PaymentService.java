@@ -128,6 +128,10 @@ public class PaymentService {
                         dto.getDescription()
                 );
 
+        if (dto.getCategory() != null) {
+            transaction.setCategory(dto.getCategory().name());
+        }
+
         //saved together with the transfer, if the transfer fails the key is not used up
         if (hasKey) {
             saveKey(senderUser, idempotencyKey, transaction);

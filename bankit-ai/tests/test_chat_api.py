@@ -136,3 +136,7 @@ def test_an_answer_written_twice_is_shown_and_remembered_once(space):
 @pytest.mark.parametrize("text", ["55", "₹10 ₹10", "You spent ₹500.00 in May and ₹500.00 in June."])
 def test_other_answers_are_not_changed(text):
     assert without_repeat(text) == text
+
+
+def test_bold_marks_are_removed_because_the_page_shows_plain_text():
+    assert Api([AIMessage("You spent **₹500.00**.")]).ask().json() == {"answer": "You spent ₹500.00."}

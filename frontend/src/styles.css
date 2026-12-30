@@ -78,6 +78,16 @@ button:disabled {
   display: none;
 }
 
+/* only read out by a screen reader */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* ---------- buttons ---------- */
 
 .button {
@@ -743,6 +753,58 @@ form {
 
 .filters .field {
   flex: 0 1 300px;
+}
+
+/* ---------- assistant ---------- */
+
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  height: calc(100vh - 220px);
+  min-height: 460px;
+}
+
+.chat-choice {
+  max-width: 280px;
+}
+
+.chat-messages {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.chat-message {
+  position: relative;
+  max-width: min(640px, 85%);
+  padding: 10px 14px;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.chat-message.user {
+  align-self: flex-end;
+  background: var(--blue);
+  color: var(--white);
+}
+
+.chat-message.assistant {
+  align-self: flex-start;
+  background: var(--blue-soft);
+}
+
+.chat-examples {
+  justify-content: center;
+}
+
+.chat-form {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
 }
 
 /* ---------- dialog and messages ---------- */

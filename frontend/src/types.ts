@@ -62,6 +62,17 @@ export interface Transaction {
   transactionDate: string;
 }
 
+// what a transfer was for, only the sender's assistant uses it
+export type TransactionCategory =
+  | 'FOOD'
+  | 'SHOPPING'
+  | 'RENT'
+  | 'BILLS'
+  | 'TRAVEL'
+  | 'HEALTH'
+  | 'ENTERTAINMENT'
+  | 'OTHER';
+
 export interface Beneficiary {
   beneficiaryId: number;
   fullName: string;
@@ -121,6 +132,19 @@ export interface LiveNotification {
   message: string;
   type: string;
   timestamp: string;
+}
+
+// ---------- assistant ----------
+
+export interface Conversation {
+  conversationId: string;
+  createdAt: string;
+  lastUsedAt: string;
+}
+
+export interface ChatMessage {
+  role: 'user' | 'assistant';
+  text: string;
 }
 
 // ---------- admin ----------

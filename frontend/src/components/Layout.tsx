@@ -8,6 +8,7 @@ import {
   House,
   LogOut,
   Menu,
+  MessageCircle,
   ScrollText,
   Send,
   ShieldAlert,
@@ -27,6 +28,7 @@ const customerLinks = [
   { to: '/beneficiaries', label: 'Beneficiaries', icon: Users },
   { to: '/transactions', label: 'Transactions', icon: ArrowLeftRight },
   { to: '/statements', label: 'Statements', icon: FileText },
+  { to: '/assistant', label: 'Assistant', icon: MessageCircle },
 ];
 
 const adminLinks = [

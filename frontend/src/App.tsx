@@ -15,6 +15,7 @@ import Requests from './pages/Requests';
 import Statements from './pages/Statements';
 import Notifications from './pages/Notifications';
 import Profile from './pages/Profile';
+import Assistant from './pages/Assistant';
 import NotFound from './pages/NotFound';
 import AdminAccounts from './pages/admin/AdminAccounts';
 import AdminUsers from './pages/admin/AdminUsers';
@@ -41,6 +42,7 @@ export default function App() {
           <Route path="/beneficiaries" element={<Beneficiaries />} />
           <Route path="/requests" element={<Requests />} />
           <Route path="/statements" element={<Statements />} />
+          <Route path="/assistant" element={<Assistant />} />
         </Route>
 
         <Route element={<RoleOnly role="ADMIN" />}>

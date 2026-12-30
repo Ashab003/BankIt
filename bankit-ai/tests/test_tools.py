@@ -79,11 +79,11 @@ def test_categories_add_up_to_the_total():
     summary = data_from("get_money_summary", from_date="2026-12-01", to_date="2026-12-30")
 
     assert summary["sent_by_category"] == [
-        {"category": "SHOPPING", "amount": "12000.00"},
-        {"category": "RENT", "amount": "8500.00"},
-        {"category": "CASH_WITHDRAWAL", "amount": "3000.00"},
-        {"category": "UNCATEGORISED", "amount": "799.50"},
-        {"category": "FOOD", "amount": "450.00"},
+        {"category": "shopping", "amount": "12000.00"},
+        {"category": "rent", "amount": "8500.00"},
+        {"category": "cash withdrawal", "amount": "3000.00"},
+        {"category": "no category", "amount": "799.50"},
+        {"category": "food", "amount": "450.00"},
     ]
     assert sum(Decimal(c["amount"]) for c in summary["sent_by_category"]) == Decimal("24749.50")
 
@@ -102,14 +102,14 @@ def test_comparison_calculates_the_difference_and_percentage():
         "difference": "6049.50", "percent_change": "32.4",
     }
     changes = {c["category"]: c for c in result["sent_by_category"]}
-    assert changes["SHOPPING"]["percent_change"] == "50.0"
-    assert changes["FOOD"]["difference"] == "-1750.00"
+    assert changes["shopping"]["percent_change"] == "50.0"
+    assert changes["food"]["difference"] == "-1750.00"
 
 
 def test_comparison_with_nothing_before_has_no_percentage():
     result = data_from("compare_periods", **DECEMBER_AND_NOVEMBER)
 
-    cash = next(c for c in result["sent_by_category"] if c["category"] == "CASH_WITHDRAWAL")
+    cash = next(c for c in result["sent_by_category"] if c["category"] == "cash withdrawal")
     assert (cash["previous"], cash["percent_change"]) == ("0.00", None)
 
 
@@ -176,6 +176,9 @@ def test_fraud_alerts_are_newest_first_with_a_reason():
     assert [a["transaction_id"] for a in alerts] == [999, 991]
     assert alerts[0]["recipient"] == "Rahul Verma"
     assert alerts[0]["explanation"] == "The amount was much higher than your usual transfers."
+    # only words the customer understands, no codes
+    assert "rule" not in alerts[0]
+    assert [a["status"] for a in alerts] == ["not reviewed yet", "checked and found to be fine"]
 
 
 def test_the_original_alert_text_with_the_limits_is_dropped():

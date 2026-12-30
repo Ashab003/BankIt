@@ -50,7 +50,7 @@ def build_assistant_graph(
         if not reply.tool_calls and not reply.text.strip():
             reply = AIMessage(NO_ANSWER)
         elif not reply.tool_calls:
-            reply = reply.model_copy(update={"content": without_repeat(reply.text)})
+            reply = reply.model_copy(update={"content": without_repeat(reply.text.replace("**", ""))})
         return {"messages": [reply]}
 
     def give_up(state: MessagesState) -> dict[str, Any]:
