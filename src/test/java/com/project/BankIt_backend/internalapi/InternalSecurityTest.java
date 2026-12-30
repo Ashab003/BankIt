@@ -142,7 +142,7 @@ class InternalSecurityTest {
 
         verify(internalDataService).findTransactions(42L, new TransactionFilter(
                 LocalDate.of(2026, 12, 1), null, new BigDecimal("500.50"),
-                Direction.SENT, null, TransactionFilter.Sort.LARGEST, 5));
+                Direction.SENT, null, null, TransactionFilter.Sort.LARGEST, 5));
     }
 
     @Test

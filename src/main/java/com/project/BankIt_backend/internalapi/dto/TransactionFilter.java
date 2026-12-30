@@ -1,5 +1,6 @@
 package com.project.BankIt_backend.internalapi.dto;
 
+import com.project.BankIt_backend.common.enums.TransactionCategory;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import java.math.BigDecimal;
@@ -12,6 +13,7 @@ public record TransactionFilter(
         BigDecimal minAmount,
         Direction direction,
         Type type,
+        TransactionCategory category,
         Sort sort,
         Integer limit
 ) {

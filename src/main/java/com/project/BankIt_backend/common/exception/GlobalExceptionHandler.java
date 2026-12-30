@@ -572,4 +572,26 @@ public class GlobalExceptionHandler {
                         )
                 );
     }
+
+    // the AI assistant. The rest of the bank does not depend on it
+    @ExceptionHandler(AssistantUnavailableException.class)
+    public ResponseEntity<ErrorResponse> handleAssistantUnavailableException(AssistantUnavailableException ex) {
+        return ResponseEntity
+                .status(HttpStatus.SERVICE_UNAVAILABLE) // 503
+                .body(new ErrorResponse("ASSISTANT_UNAVAILABLE", ex.getMessage()));
+    }
+
+    @ExceptionHandler(AssistantBusyException.class)
+    public ResponseEntity<ErrorResponse> handleAssistantBusyException(AssistantBusyException ex) {
+        return ResponseEntity
+                .status(HttpStatus.TOO_MANY_REQUESTS) // 429
+                .body(new ErrorResponse("ASSISTANT_BUSY", ex.getMessage()));
+    }
+
+    @ExceptionHandler(ConversationNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleConversationNotFoundException(ConversationNotFoundException ex) {
+        return ResponseEntity
+                .status(HttpStatus.NOT_FOUND) // 404
+                .body(new ErrorResponse("CONVERSATION_NOT_FOUND", ex.getMessage()));
+    }
 }

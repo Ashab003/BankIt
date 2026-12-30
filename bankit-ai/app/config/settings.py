@@ -35,6 +35,10 @@ class Settings(BaseSettings):
     # checks the tokens of the backend. A public key is not a secret
     token_public_key: str | None = None
 
+    # where the data of the customers comes from
+    backend_url: str = "http://127.0.0.1:8080"
+    service_key: SecretStr | None = None
+
 
 @lru_cache
 def get_settings() -> Settings:

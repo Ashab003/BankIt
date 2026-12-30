@@ -28,6 +28,15 @@ def count_tool_rounds(messages: list[AnyMessage]) -> int:
     return rounds
 
 
+def without_repeat(text: str) -> str:
+    """Sometimes the LLM writes its whole answer twice in a row. Keeps one of them."""
+    text = text.strip()
+    first = text[: len(text) // 2].strip()
+    second = text[len(text) // 2 :].strip()
+    # only whole sentences, a short answer like "55" is not a repeat
+    return first if len(first) >= 20 and first == second else text
+
+
 def build_assistant_graph(
     model: BaseChatModel, memory: BaseCheckpointSaver
 ) -> CompiledStateGraph:
@@ -40,6 +49,8 @@ def build_assistant_graph(
 
         if not reply.tool_calls and not reply.text.strip():
             reply = AIMessage(NO_ANSWER)
+        elif not reply.tool_calls:
+            reply = reply.model_copy(update={"content": without_repeat(reply.text)})
         return {"messages": [reply]}
 
     def give_up(state: MessagesState) -> dict[str, Any]:

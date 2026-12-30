@@ -68,7 +68,13 @@ application:
   security:
     jwt:
       secret-key: ${JWT_SECRET} # Grabs from environment variables
+  # Made-up customers for trying out the app. Never turn this on for a real bank
+  demo:
+    enabled: ${DEMO_DATA:false}
+    password: ${DEMO_PASSWORD:}
   assistant:
+    # Where the AI service (bankit-ai) is running
+    url: ${ASSISTANT_URL:http://127.0.0.1:8000}
     # Signs the tokens for the AI service. Without it only the assistant is turned off
     private-key: ${ASSISTANT_PRIVATE_KEY:}
     # The AI service sends it with every request to /internal. Without it nobody gets in

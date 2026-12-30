@@ -62,4 +62,9 @@ public class Transaction {
     @Column(name = "TRANSACTIONDATE")
     private LocalDateTime transactionDate;
 
+    //a TransactionCategory chosen by the sender, or null. Text like transactionType,
+    //so a new category does not need a change in the database
+    @Column(name = "CATEGORY", length = 20)
+    private String category;
+
 }

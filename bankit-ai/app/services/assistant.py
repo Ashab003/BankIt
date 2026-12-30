@@ -2,6 +2,7 @@ import asyncio
 import logging
 from dataclasses import dataclass
 from datetime import date
+from typing import Literal
 from uuid import uuid4
 
 from langchain_core.language_models import BaseChatModel
@@ -28,6 +29,12 @@ class AssistantBusyError(AssistantUnavailableError):
 class Answer:
     text: str
     tools_used: list[str]
+
+
+@dataclass(frozen=True)
+class ChatMessage:
+    role: Literal["user", "assistant"]
+    text: str
 
 
 class AssistantService:
@@ -66,8 +73,34 @@ class AssistantService:
         tools_used = [
             call["name"] for m in messages if isinstance(m, AIMessage) for call in m.tool_calls
         ]
+        log.info("Answered with tools: %s", ", ".join(tools_used) or "none")
         return Answer(text=messages[-1].text, tools_used=tools_used)
 
     async def forget(self, conversation: Conversation) -> None:
         """Deletes everything that was said in this conversation."""
-        await self._memory.adelete_thread(conversation.thread_id)
+        try:
+            await self._memory.adelete_thread(conversation.thread_id)
+        except Exception as error:
+            raise self._memory_problem(error) from error
+
+    async def history(self, conversation: Conversation) -> list[ChatMessage]:
+        """The questions and answers, without the tool calls in between."""
+        try:
+            state = await self._graph.aget_state(
+                {"configurable": {"thread_id": conversation.thread_id}}
+            )
+        except Exception as error:
+            raise self._memory_problem(error) from error
+
+        history = []
+        for message in state.values.get("messages", []):
+            if isinstance(message, HumanMessage):
+                history.append(ChatMessage("user", message.text))
+            elif isinstance(message, AIMessage) and not message.tool_calls:
+                history.append(ChatMessage("assistant", message.text))
+        return history
+
+    @staticmethod
+    def _memory_problem(error: Exception) -> AssistantUnavailableError:
+        log.error("The chat memory failed: %s", type(error).__name__)
+        return AssistantUnavailableError("The assistant is not available right now.")

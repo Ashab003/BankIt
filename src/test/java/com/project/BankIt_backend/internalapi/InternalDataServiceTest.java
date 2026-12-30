@@ -4,6 +4,7 @@ import com.project.BankIt_backend.account.Account;
 import com.project.BankIt_backend.common.enums.FraudRule;
 import com.project.BankIt_backend.common.enums.FraudSeverity;
 import com.project.BankIt_backend.common.enums.FraudStatus;
+import com.project.BankIt_backend.common.enums.TransactionCategory;
 import com.project.BankIt_backend.common.exception.InvalidRequestException;
 import com.project.BankIt_backend.fraud_detection.FraudAlert;
 import com.project.BankIt_backend.internalapi.dto.*;
@@ -84,7 +85,7 @@ class InternalDataServiceTest {
 
         for (Direction direction : Direction.values()) {
             TransactionFilter filter = new TransactionFilter(FIRST, LAST, new BigDecimal("1"), direction,
-                    TransactionFilter.Type.TRANSFER, TransactionFilter.Sort.LARGEST, 20);
+                    TransactionFilter.Type.TRANSFER, null, TransactionFilter.Sort.LARGEST, 20);
             assertThat(service.findTransactions(id(asha), filter)).isEmpty();
         }
     }
@@ -111,7 +112,7 @@ class InternalDataServiceTest {
                 .containsExactly(newSmall.getTransactionId(), oldLarge.getTransactionId());
 
         TransactionFilter largest = new TransactionFilter(
-                null, null, null, null, null, TransactionFilter.Sort.LARGEST, 1);
+                null, null, null, null, null, null, TransactionFilter.Sort.LARGEST, 1);
         assertThat(ids(service.findTransactions(id(asha), largest)))
                 .containsExactly(oldLarge.getTransactionId());
     }
@@ -124,7 +125,7 @@ class InternalDataServiceTest {
         transaction(asha, bank, "350", "WITHDRAWAL", DAY);
 
         TransactionFilter filter = new TransactionFilter(null, null, new BigDecimal("300"),
-                Direction.SENT, TransactionFilter.Type.TRANSFER, null, null);
+                Direction.SENT, TransactionFilter.Type.TRANSFER, null, null, null);
 
         assertThat(ids(service.findTransactions(id(asha), filter)))
                 .containsExactly(large.getTransactionId());
@@ -139,7 +140,7 @@ class InternalDataServiceTest {
 
         assertThat(service.getSummary(id(asha), FIRST, LAST).totalSent()).isEqualByComparingTo("30");
         assertThat(service.findTransactions(id(asha),
-                new TransactionFilter(FIRST, LAST, null, null, null, null, null))).hasSize(2);
+                new TransactionFilter(FIRST, LAST, null, null, null, null, null, null))).hasSize(2);
     }
 
     @Test
@@ -161,6 +162,26 @@ class InternalDataServiceTest {
         assertThat(summary.sentByCategory()).containsExactly(
                 new AssistantSummaryDTO.CategoryTotal("UNCATEGORISED", new BigDecimal("350.50")),
                 new AssistantSummaryDTO.CategoryTotal("CASH_WITHDRAWAL", new BigDecimal("40.00")));
+    }
+
+    @Test
+    void onlyTheSenderSeesTheCategory() {
+        Transaction transaction = transaction(asha, ravi, "80", "TRANSFER", DAY);
+        transaction.setCategory("HEALTH");
+        database.persistAndFlush(transaction);
+        transaction(asha, ravi, "20", "TRANSFER", DAY);
+
+        TransactionFilter health = new TransactionFilter(
+                null, null, null, null, null, TransactionCategory.HEALTH, null, null);
+
+        assertThat(service.findTransactions(id(asha), health)).singleElement()
+                .satisfies(found -> assertThat(found.category()).isEqualTo("HEALTH"));
+        assertThat(service.findTransactions(id(ravi), health)).isEmpty();
+        assertThat(service.findTransactions(id(ravi), noFilter()))
+                .allSatisfy(found -> assertThat(found.category()).isNull());
+        assertThat(service.getSummary(id(asha), FIRST, LAST).sentByCategory()).containsExactly(
+                new AssistantSummaryDTO.CategoryTotal("HEALTH", new BigDecimal("80.00")),
+                new AssistantSummaryDTO.CategoryTotal("UNCATEGORISED", new BigDecimal("20.00")));
     }
 
     @Test
@@ -217,15 +238,15 @@ class InternalDataServiceTest {
         assertThatThrownBy(() -> service.getFraudAlerts(user, 21))
                 .isInstanceOf(InvalidRequestException.class);
         assertThatThrownBy(() -> service.findTransactions(user,
-                new TransactionFilter(null, null, null, null, null, null, 0)))
+                new TransactionFilter(null, null, null, null, null, null, null, 0)))
                 .isInstanceOf(InvalidRequestException.class);
         assertThatThrownBy(() -> service.findTransactions(user,
-                new TransactionFilter(null, null, new BigDecimal("-1"), null, null, null, null)))
+                new TransactionFilter(null, null, new BigDecimal("-1"), null, null, null, null, null)))
                 .isInstanceOf(InvalidRequestException.class);
     }
 
     private TransactionFilter noFilter() {
-        return new TransactionFilter(null, null, null, null, null, null, null);
+        return new TransactionFilter(null, null, null, null, null, null, null, null);
     }
 
     private Long id(Account account) {

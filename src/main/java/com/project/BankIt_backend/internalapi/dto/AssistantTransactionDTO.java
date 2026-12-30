@@ -16,6 +16,7 @@ public record AssistantTransactionDTO(
         @JsonFormat(shape = JsonFormat.Shape.STRING) BigDecimal amount,
         String counterparty, //the name of the other person, without email or account number
         String description,
-        String status
+        String status,
+        String category //only on money sent, the receiver must not see what the sender chose
 ) {
 }

@@ -3,9 +3,18 @@
 The Python service behind the BankIt assistant. It is separate from the Spring Boot backend,
 which stays the only owner of logins, banking rules and the database.
 
-So far it answers `GET /health` and has read-only tools for the LLM: accounts, transactions,
-summaries, comparisons, fraud alerts and help pages.
-The LangGraph assistant uses them to answer questions. All data is made up, no real customer data is connected yet.
+The LangGraph assistant answers questions with read-only tools: accounts, transactions, summaries,
+comparisons, fraud alerts and help pages. The data comes from the BankIt backend.
+
+Only the backend calls this service. The website talks to the backend:
+
+| Website to backend (normal login) | What it does |
+| :--- | :--- |
+| `POST /api/assistant/conversations` | Starts a conversation |
+| `GET /api/assistant/conversations` | Lists the customer's conversations |
+| `POST /api/assistant/conversations/{id}/messages` | Asks a question: `{"message": "..."}` |
+| `GET /api/assistant/conversations/{id}/messages` | Shows the messages |
+| `DELETE /api/assistant/conversations/{id}` | Deletes the conversation |
 
 ## Setup (Windows PowerShell, Python 3.12)
 
@@ -18,7 +27,11 @@ Copy-Item .env.example .env
 
 ## Run
 
+First do "Chat in the terminal" and "Keys" below once. The service does not start without the LLM key, the
+keys and the chat memory. The backend looks for it at `ASSISTANT_URL`, by default http://127.0.0.1:8000.
+
 ```powershell
+docker compose up -d --wait
 .venv\Scripts\python -m uvicorn app.main:create_app --factory --port 8000 --reload
 ```
 
@@ -35,7 +48,14 @@ docker compose up -d --wait
 .venv\Scripts\python -m app.chat
 ```
 
-Your question and the sample data are sent to Groq. Its free plan limits requests per minute,
+This uses made-up sample data. To chat as a demo customer with data from Oracle, start this service and the
+backend with `DEMO_DATA=true` (see the `.env.example` of the backend) and add the username:
+
+```powershell
+.venv\Scripts\python -m app.chat demo_asha
+```
+
+Your question and the data the tools return are sent to Groq. Its free plan limits requests per minute,
 and one question needs at least two.
 
 ## Test

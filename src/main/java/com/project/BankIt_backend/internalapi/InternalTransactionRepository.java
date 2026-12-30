@@ -71,13 +71,15 @@ public interface InternalTransactionRepository
     );
 
     @Query("""
-            SELECT t.transactionType AS name, SUM(t.amount) AS total
+            SELECT CASE WHEN t.transactionType = 'WITHDRAWAL' THEN 'CASH_WITHDRAWAL'
+                        ELSE COALESCE(t.category, 'UNCATEGORISED') END AS name,
+                   SUM(t.amount) AS total
             FROM Transaction t
             WHERE t.senderAccount.user.userId = :userId
             AND t.transactionDate >= :start AND t.transactionDate < :end
-            GROUP BY t.transactionType
+            GROUP BY t.transactionType, t.category
             """)
-    List<NamedTotal> sentByType(
+    List<NamedTotal> sentByCategory(
             @Param("userId") Long userId,
             @Param("start") LocalDateTime start,
             @Param("end") LocalDateTime end

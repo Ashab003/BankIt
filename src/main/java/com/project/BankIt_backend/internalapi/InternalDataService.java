@@ -5,7 +5,6 @@ import com.project.BankIt_backend.account.AccountRepository;
 import com.project.BankIt_backend.common.enums.FraudRule;
 import com.project.BankIt_backend.common.exception.InvalidRequestException;
 import com.project.BankIt_backend.fraud_detection.FraudAlert;
-import com.project.BankIt_backend.internalapi.InternalTransactionRepository.NamedTotal;
 import com.project.BankIt_backend.internalapi.dto.*;
 import com.project.BankIt_backend.internalapi.dto.AssistantSummaryDTO.CategoryTotal;
 import com.project.BankIt_backend.internalapi.dto.AssistantSummaryDTO.RecipientTotal;
@@ -74,8 +73,8 @@ public class InternalDataService {
         LocalDateTime start = fromDate.atStartOfDay();
         LocalDateTime end = toDate.plusDays(1).atStartOfDay();
 
-        List<CategoryTotal> categories = transactionRepository.sentByType(userId, start, end).stream()
-                .map(total -> new CategoryTotal(categoryOf(total), money(total.getTotal())))
+        List<CategoryTotal> categories = transactionRepository.sentByCategory(userId, start, end).stream()
+                .map(total -> new CategoryTotal(total.getName(), money(total.getTotal())))
                 .sorted(Comparator.comparing(CategoryTotal::amount).reversed())
                 .toList();
 
@@ -139,6 +138,11 @@ public class InternalDataService {
             if (filter.type() != null) {
                 all.add(builder.equal(transaction.get("transactionType"), filter.type().name()));
             }
+            if (filter.category() != null) {
+                //only on money this customer sent, otherwise the filter would reveal the sender's choice
+                all.add(sent);
+                all.add(builder.equal(transaction.get("category"), filter.category().name()));
+            }
 
             return builder.and(all.toArray(Predicate[]::new));
         };
@@ -183,7 +187,8 @@ public class InternalDataService {
                 money(transaction.getAmount()),
                 other.getUser().getFullName(),
                 transaction.getDescription(),
-                transaction.getStatus()
+                transaction.getStatus(),
+                sentByMe ? transaction.getCategory() : null
         );
     }
 
@@ -210,11 +215,6 @@ public class InternalDataService {
             case UNUSUAL_AMOUNT -> "The amount was much higher than your usual transfers.";
             case ACCOUNT_DRAINING -> "The transfer used most of the money in your account.";
         };
-    }
-
-    //transfers have no category yet
-    private String categoryOf(NamedTotal total) {
-        return "WITHDRAWAL".equals(total.getName()) ? "CASH_WITHDRAWAL" : "UNCATEGORISED";
     }
 
     //Oracle returns 450 for 450.00, the assistant should always see both decimals
