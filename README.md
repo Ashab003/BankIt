@@ -81,7 +81,7 @@ The **frontend is a React + TypeScript web app** (`frontend/`) and communicates 
 | **Caching / In-Memory** | Redis (Spring Data Redis) |
 | **Authentication** | Spring Security · JWT (`jjwt` 0.11.5, HS256) |
 | **Realtime** | Spring WebSocket · STOMP · SockJS |
-| **Email** | Spring Boot Starter Mail (Gmail SMTP) |
+| **Email** | Spring Boot Starter Mail (any SMTP service, e.g. Brevo or Gmail) |
 | **PDF / Templating** | OpenHTMLtoPDF (HTML template) |
 | **API Docs** | SpringDoc OpenAPI 3 (Swagger UI) |
 | **Monitoring** | Spring Boot Actuator |
@@ -227,7 +227,7 @@ BankIt/
 | `audit` | `AuditLogService` + admin-only query endpoints |
 | `dashboard` | Cached aggregation of balance, counts, money in/out |
 | `statement` | Date-ranged PDF statement generation |
-| `email` | Gmail SMTP integration (OTP) |
+| `email` | SMTP integration (OTP) |
 | `kafka_` | Event producer, fraud & notification consumers, topic config, event DTO |
 | `config` | `RedisConfig` (cache manager + TTLs), `WebSocketConfig`, `WebSocketSecurityConfig`, `DataInitializer` (roles, bank cash account, first admin) |
 | `common` | Shared enums and centralized exception handling |
@@ -760,7 +760,10 @@ Then open `http://localhost:5173`. The dev server passes `/api` and `/ws` on to 
 | Variable | Description |
 | :--- | :--- |
 | `JWT_SECRET` | Base64-encoded HMAC secret used to sign & verify JWTs **(required)** |
-| `MAIL_PASSWORD` | SMTP (Gmail app) password for sending OTP / emails **(required)** |
+| `MAIL_PASSWORD` | SMTP password for sending OTP emails: a Brevo SMTP key or a Gmail app password **(required)** |
+| `MAIL_HOST` | SMTP server (default: `smtp.gmail.com`; Brevo: `smtp-relay.brevo.com`) |
+| `MAIL_USERNAME` | SMTP login of the mail service |
+| `MAIL_FROM` | Sender address of the emails (default: `MAIL_USERNAME`) |
 | `DB_HOST` | Oracle host (default: `localhost`) |
 | `DB_PORT` | Oracle port (default: `1521`) |
 | `DB_NAME` | Oracle service/PDB name (default: `FREEPDB1`; Compose uses `XEPDB1`) |

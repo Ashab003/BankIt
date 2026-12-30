@@ -4,9 +4,10 @@ spring:
     import: "optional:file:.env[.properties]"
 
   mail:
-    host: smtp.gmail.com
+    # Gmail by default, another mail service can be set in .env
+    host: ${MAIL_HOST:smtp.gmail.com}
     port: 587
-    username: ashab.project.bot@gmail.com
+    username: ${MAIL_USERNAME:ashab.project.bot@gmail.com}
     # Injects password from environment. DO NOT hardcode the real password here.
     password: ${MAIL_PASSWORD}
     properties:
@@ -57,6 +58,8 @@ spring:
 
 # Custom application variables (Root level)
 application:
+  # The address users see as the sender, the login of the mail service can be different
+  mail-from: ${MAIL_FROM:${spring.mail.username}}
   # Used once, to create the first admin when there is none
   admin:
     username: ${ADMIN_USERNAME:}
@@ -71,3 +74,8 @@ logging:
     org:
       springframework:
         security: DEBUG
+
+management:
+  health:
+    mail:
+      enabled: false # the health check would log in to Gmail every time, and Google blocks that

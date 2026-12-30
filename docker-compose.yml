@@ -15,7 +15,10 @@ services:
       - KAFKA_HOST=kafka-1
       - KAFKA_PORT=29092
       - REDIS_HOST=redis-1
+      - MAIL_HOST=${MAIL_HOST:-smtp.gmail.com}
+      - MAIL_USERNAME=${MAIL_USERNAME:-ashab.project.bot@gmail.com}
       - MAIL_PASSWORD=${MAIL_PASSWORD}
+      - MAIL_FROM=${MAIL_FROM:-${MAIL_USERNAME:-ashab.project.bot@gmail.com}}
       - JWT_SECRET=${JWT_SECRET}
       - ADMIN_USERNAME=${ADMIN_USERNAME:-}
       - ADMIN_EMAIL=${ADMIN_EMAIL:-}
