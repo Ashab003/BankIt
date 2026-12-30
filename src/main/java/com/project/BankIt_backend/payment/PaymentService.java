@@ -45,6 +45,14 @@ public class PaymentService {
     private final NotificationService notificationService;
     private final TransactionEventProducer transactionEventProducer;
 
+    //amount must be more than zero, with at most 2 decimals, and fit in NUMBER(18,2)
+    private boolean isValidAmount(BigDecimal amount) {
+        return amount != null
+                && amount.compareTo(BigDecimal.ZERO) > 0
+                && amount.stripTrailingZeros().scale() <= 2
+                && amount.precision() - amount.scale() <= 16;
+    }
+
     private void verifySenderAccount(Account senderAccount, BigDecimal amount) {
         //checking if Sender account ACTIVE
         if (senderAccount == null) {
@@ -57,8 +65,8 @@ public class PaymentService {
         }
 
         //checking if amount entered is correct
-        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new InvalidTransferAmountException("Invalid transfer amount");
+        if (!isValidAmount(amount)) {
+            throw new InvalidTransferAmountException("Amount must be greater than zero with at most 2 decimal places");
         }
 
         //checking if sender has enough money to send
@@ -134,6 +142,18 @@ public class PaymentService {
         Account receiverAccount =
                 accountService.getUserAccount(receiverUser);
 
+        //checking here if the sender and receiver are not the same
+        if(senderUser.getUserId()
+                .equals(receiverUser.getUserId())) {
+
+            throw new RequestingYourselfException(
+                    "Cannot transfer money to yourself"
+            );
+        }
+
+        //lock both accounts before checking the balance, other transfers on them have to wait
+        accountService.lockAccounts(senderAccount, receiverAccount);
+
         //verify the sender account
         verifySenderAccount(
                 senderAccount,
@@ -144,15 +164,6 @@ public class PaymentService {
         verifyReceiverAccount(
                 receiverAccount
         );
-
-        //checking here if the sender and receiver are not the same
-        if(senderUser.getUserId()
-                .equals(receiverUser.getUserId())) {
-
-            throw new RequestingYourselfException(
-                    "Cannot transfer money to yourself"
-            );
-        }
 
         //main stuff here, money deducted from sender and added to receiver
         senderAccount.setBalance(
@@ -230,8 +241,8 @@ public class PaymentService {
             throw new RequestingYourselfException("You cannot request money from yourself");
         }
 
-        if(amount.compareTo(BigDecimal.ZERO) <= 0){
-            throw new InvalidAmountException("Amount must be greater than zero");
+        if(!isValidAmount(amount)){
+            throw new InvalidAmountException("Amount must be greater than zero with at most 2 decimal places");
         }
 
 
@@ -297,7 +308,7 @@ public class PaymentService {
         //getting the request and checking if request is there
         PaymentRequest request =
                 paymentRequestRepository
-                        .findById(requestId)
+                        .findByIdForUpdate(requestId)
                         .orElseThrow(() ->
                                 new RequestNotFoundException(
                                         "Request not found"
@@ -370,7 +381,7 @@ public class PaymentService {
         //getting the request and checking if request is there
         PaymentRequest request =
                 paymentRequestRepository
-                        .findById(requestId)
+                        .findByIdForUpdate(requestId)
                         .orElseThrow(() ->
                                 new RequestNotFoundException(
                                         "Request not found"

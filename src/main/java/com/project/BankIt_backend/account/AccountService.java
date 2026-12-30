@@ -6,6 +6,9 @@ import com.project.BankIt_backend.user.User;
 import com.project.BankIt_backend.common.enums.AuditAction;
 import com.project.BankIt_backend.user.UserRepository;
 import com.project.BankIt_backend.user.UserService;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+import jakarta.persistence.PersistenceContext;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
@@ -28,6 +31,9 @@ public class AccountService {
     private AuditLogService auditLogService;
     @Autowired
     private UserService userService;
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
 
 
@@ -87,6 +93,19 @@ public class AccountService {
         Account account = accountRepository.findByAccountNo(accountNo)
                 .orElseThrow(() -> new RuntimeException("Account not found"));
         return account.getBalance();
+    }
+
+    //locks both accounts until the transaction ends, so two transfers can never use the same balance.
+    //the lower id is always locked first, otherwise A->B and B->A could wait for each other forever
+    public void lockAccounts(Account first, Account second) {
+
+        boolean firstIsLower = first.getAccountId() < second.getAccountId();
+        Account lower = firstIsLower ? first : second;
+        Account higher = firstIsLower ? second : first;
+
+        //refresh also reloads the latest balance from the database
+        entityManager.refresh(lower, LockModeType.PESSIMISTIC_WRITE);
+        entityManager.refresh(higher, LockModeType.PESSIMISTIC_WRITE);
     }
 
     public Account getUserAccount(User user) {
