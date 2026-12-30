@@ -8,8 +8,9 @@
 target/
 !target/*.jar
 
-# Frontend, it is not part of the backend image
+# Frontend and AI service, they are not part of the backend image
 frontend/
+bankit-ai/
 
 # Version control
 .git/

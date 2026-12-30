@@ -1,0 +1,24 @@
+# Chat memory of the assistant. It is separate from the Redis of the BankIt backend.
+name: bankit-ai
+
+services:
+  redis-ai:
+    image: redis:8.6.3
+    container_name: bankit-redis-ai
+    ports:
+      - "127.0.0.1:6380:6379"   # 6380, because the backend's Redis uses 6379. Only this computer can connect
+    environment:
+      - REDIS_PASSWORD=${BANKIT_AI_REDIS_PASSWORD:?Set BANKIT_AI_REDIS_PASSWORD in bankit-ai/.env}
+    # docker-entrypoint.sh loads the search module that LangGraph needs.
+    # $$ means: read the password inside the container. appendonly keeps the chats after a restart
+    command: ["sh", "-c", "exec docker-entrypoint.sh redis-server --requirepass \"$$REDIS_PASSWORD\" --appendonly yes"]
+    volumes:
+      - redis-ai-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  redis-ai-data:
