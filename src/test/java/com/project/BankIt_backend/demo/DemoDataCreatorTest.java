@@ -5,6 +5,7 @@ import com.project.BankIt_backend.account.AccountRepository;
 import com.project.BankIt_backend.account.AccountService;
 import com.project.BankIt_backend.audit.AuditLogService;
 import com.project.BankIt_backend.common.enums.FraudRule;
+import com.project.BankIt_backend.config.DataInitializer;
 import com.project.BankIt_backend.fraud_detection.FraudAlert;
 import com.project.BankIt_backend.fraud_detection.FraudAlertRepository;
 import com.project.BankIt_backend.fraud_detection.FraudDetectionService;
@@ -21,6 +22,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.core.annotation.OrderUtils;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -131,5 +133,12 @@ class DemoDataCreatorTest {
 
         assertThat(userRepository.count()).isEqualTo(users);
         assertThat(transactionRepository.count()).isEqualTo(transactions);
+    }
+
+    //on a new database the roles do not exist until DataInitializer has run
+    @Test
+    void runsAfterTheRolesWereCreated() {
+        assertThat(OrderUtils.getOrder(DemoDataCreator.class))
+                .isGreaterThan(OrderUtils.getOrder(DataInitializer.class));
     }
 }

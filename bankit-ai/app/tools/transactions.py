@@ -6,7 +6,14 @@ from langchain_core.tools import ToolException, tool
 from langgraph.prebuilt import ToolRuntime
 from pydantic import Field
 
-from app.clients.models import Category, Direction, SortOrder, TransactionQuery, TransactionType
+from app.clients.models import (
+    Category,
+    Direction,
+    SortOrder,
+    Transaction,
+    TransactionQuery,
+    TransactionType,
+)
 from app.tools.context import AssistantContext
 from app.tools.words import codes_to_words
 
@@ -14,6 +21,15 @@ from app.tools.words import codes_to_words
 def _check_dates(from_date: date | None, to_date: date | None) -> None:
     if from_date and to_date and from_date > to_date:
         raise ToolException("from_date must not be after to_date.")
+
+
+def _for_the_llm(transaction: Transaction) -> dict[str, Any]:
+    data = transaction.model_dump(mode="json")
+    if transaction.direction == "RECEIVED":
+        # an empty category would read like "the sender chose none"
+        data["category"] = "only the sender can see it"
+        return codes_to_words(data, "direction", "type", "status")
+    return codes_to_words(data, "direction", "type", "status", "category")
 
 
 @tool
@@ -44,10 +60,7 @@ async def search_transactions(
         limit=limit,
     )
     transactions = await runtime.context.bank.find_transactions(query)
-    return [
-        codes_to_words(t.model_dump(mode="json"), "direction", "type", "status", "category")
-        for t in transactions
-    ]
+    return [_for_the_llm(t) for t in transactions]
 
 
 @tool

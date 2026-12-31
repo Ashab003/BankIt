@@ -211,3 +211,9 @@ def test_help_returns_the_page():
 def test_help_cannot_read_other_files():
     for topic in ("../.env", "../README", "fees"):
         assert call_tool("get_help", topic=topic).status == "error"
+
+
+def test_the_category_of_received_money_is_not_shown_as_missing():
+    received = data_from("search_transactions", direction="RECEIVED", limit=1)
+
+    assert received[0]["category"] == "only the sender can see it"

@@ -8,10 +8,12 @@ from uuid import uuid4
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, HumanMessage
 from langgraph.checkpoint.base import BaseCheckpointSaver
+from langsmith import tracing_context
 
 from app.clients.bank_client import BankClient
 from app.graph.assistant_graph import build_assistant_graph
 from app.memory.conversation import Conversation
+from app.security.private_data import hide_private_data
 from app.tools.context import AssistantContext
 
 log = logging.getLogger(__name__)
@@ -49,15 +51,18 @@ class AssistantService:
         self, question: str, conversation: Conversation, bank: BankClient, today: date
     ) -> Answer:
         # the id shows which messages are new, the result also contains the whole history
-        new_message = HumanMessage(question, id=str(uuid4()))
+        new_message = HumanMessage(hide_private_data(question), id=str(uuid4()))
         try:
-            async with asyncio.timeout(self._timeout):
-                result = await self._graph.ainvoke(
-                    {"messages": [new_message]},
-                    config={"configurable": {"thread_id": conversation.thread_id}},
-                    context=AssistantContext(bank=bank, today=today),
-                    durability="exit",  # save once at the end, not after every node
-                )
+            # LangChain can copy every chat to LangSmith, another company. Never do that, whatever
+            # the environment says
+            with tracing_context(enabled=False):
+                async with asyncio.timeout(self._timeout):
+                    result = await self._graph.ainvoke(
+                        {"messages": [new_message]},
+                        config={"configurable": {"thread_id": conversation.thread_id}},
+                        context=AssistantContext(bank=bank, today=today),
+                        durability="exit",  # save once at the end, not after every node
+                    )
         except Exception as error:
             # only the type: the message of a provider error can contain the customer's data
             log.error("The assistant failed: %s", type(error).__name__)

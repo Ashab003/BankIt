@@ -1,11 +1,24 @@
+# Starts the whole app: website, backend, assistant and everything they need.
+# Every port starts with 127.0.0.1, so only this computer can connect. Redis and Kafka have no password.
+include:
+  - bankit-ai/docker-compose.app.yml   # the assistant, with its own settings in bankit-ai/.env
+
 services:
+  frontend:
+    build: ./frontend
+    container_name: bankit-frontend
+    ports:
+      - "127.0.0.1:3000:80"   # 3000, because npm run dev uses 5173
+    depends_on:
+      - bankit-app
+
   bankit-app:
     build:
       context: .
       network: host
     container_name: bankit-app
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     environment:
       - DB_HOST=oracle-db-1
       - DB_PORT=1521
@@ -23,6 +36,12 @@ services:
       - ADMIN_USERNAME=${ADMIN_USERNAME:-}
       - ADMIN_EMAIL=${ADMIN_EMAIL:-}
       - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}
+      - ASSISTANT_URL=http://bankit-ai:8000
+      - ASSISTANT_PRIVATE_KEY=${ASSISTANT_PRIVATE_KEY:-}
+      - ASSISTANT_SERVICE_KEY=${ASSISTANT_SERVICE_KEY:-}
+      - DEMO_DATA=${DEMO_DATA:-false}
+      - DEMO_PASSWORD=${DEMO_PASSWORD:-}
+      - TZ=Asia/Kolkata   # containers use UTC, then "today" would start at 5:30 in the morning
     depends_on:
       oracle-db-1:
         condition: service_healthy   # waits for healthcheck to pass
@@ -35,7 +54,7 @@ services:
     image: gvenzl/oracle-xe
     container_name: oracle-db-1
     ports:
-      - "1522:1521"   # 1522 on your computer, because an Oracle installed on Windows already uses 1521
+      - "127.0.0.1:1522:1521"   # 1522 on your computer, because an Oracle installed on Windows already uses 1521
     stop_grace_period: 2m   # gives Oracle time to shut down properly
     environment:
       - ORACLE_PASSWORD=${ORACLE_PASSWORD:?Set ORACLE_PASSWORD in .env}
@@ -57,7 +76,7 @@ services:
     image: redis:latest
     container_name: redis-1
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
 
   zookeeper-1:
     image: confluentinc/cp-zookeeper:7.4.4
@@ -66,7 +85,7 @@ services:
       ZOOKEEPER_CLIENT_PORT: 2181
       ZOOKEEPER_TICK_TIME: 2000
     ports:
-      - "2181:2181"
+      - "127.0.0.1:2181:2181"
 
   kafka-1:
     image: confluentinc/cp-kafka:7.4.4
@@ -74,7 +93,7 @@ services:
     depends_on:
       - zookeeper-1
     ports:
-      - "9092:9092"
+      - "127.0.0.1:9092:9092"
     environment:
       KAFKA_BROKER_ID: 1
       KAFKA_ZOOKEEPER_CONNECT: zookeeper-1:2181

@@ -36,7 +36,7 @@ import static com.project.BankIt_backend.common.enums.TransactionCategory.*;
 //it exists only with DEMO_DATA=true, and creates the data once
 @Component
 @ConditionalOnProperty(name = "application.demo.enabled", havingValue = "true")
-@Order //after DataInitializer, which creates the roles and the bank's own account
+@Order(2) //after DataInitializer, which creates the roles and the bank's own account
 @RequiredArgsConstructor
 @Slf4j
 public class DemoDataCreator implements CommandLineRunner {

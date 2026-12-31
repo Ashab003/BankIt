@@ -1,0 +1,6 @@
+# Only what the image needs. The keys in .env must never be inside an image
+*
+!requirements.txt
+!app/
+!knowledge/
+**/__pycache__/

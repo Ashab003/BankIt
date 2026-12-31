@@ -4,7 +4,7 @@
 
 ### An event-driven digital banking platform
 
-*Secure money transfers, real-time fraud detection, payment requests, and audit-grade traceability — built on Spring Boot, React, Oracle, Kafka & Redis.*
+*Secure money transfers, real-time fraud detection, payment requests, and audit-grade traceability — with an AI assistant — built on Spring Boot, React, Python, Oracle, Kafka & Redis.*
 
 <br/>
 
@@ -42,11 +42,15 @@ The system solves several problems that matter in real financial software:
 
 The **frontend is a React + TypeScript web app** (`frontend/`) and communicates with the Spring Boot backend purely over REST + WebSocket.
 
+The **AI assistant is a separate Python service** (`bankit-ai/`). Only the backend talks to it, and the bank works normally without it.
+
 ---
 
 ## ✨ Features
 
 - 💻 **React Web App** — separate pages for customers and admins, works on desktop and phone
+- 🤖 **AI Assistant** — customers ask about their balance, spending, transactions and security alerts in normal language (read-only)
+- 🏷️ **Spending Categories** — an optional category on every transfer, seen only by the sender
 - 🔐 **JWT Authentication** — stateless login with HMAC-SHA256 signed tokens (24h expiry)
 - 👥 **Role-Based Access Control** — `CUSTOMER` and `ADMIN` roles enforced via method-level security
 - 🏦 **Automatic Account Provisioning** — every new user gets an active INR bank account on registration
@@ -66,7 +70,7 @@ The **frontend is a React + TypeScript web app** (`frontend/`) and communicates 
 - ⚡ **Redis Caching** — cached balances & analytics, cleared after every transfer
 - 📚 **OpenAPI / Swagger UI** — self-documenting REST API
 - 🩺 **Spring Boot Actuator** — health & metrics endpoints
-- 🐳 **Dockerized** — one-command spin-up of the whole backend (app + Oracle + Kafka + Redis + Zookeeper)
+- 🐳 **Dockerized** — one command starts everything: website, backend, AI assistant, Oracle, Kafka, Redis and Zookeeper
 
 ---
 
@@ -76,6 +80,7 @@ The **frontend is a React + TypeScript web app** (`frontend/`) and communicates 
 | :--- | :--- |
 | **Backend** | Java 26 · Spring Boot 3.5.14 · Spring Web · Spring Data JPA (Hibernate) |
 | **Frontend** | React 19 · TypeScript · Vite · React Router · STOMP.js |
+| **AI Assistant** | Python 3.12 · FastAPI · LangChain · LangGraph · Pydantic · Groq (`openai/gpt-oss-120b`) |
 | **Database** | Oracle Database XE (`ojdbc11`, Oracle dialect) |
 | **Messaging** | Apache Kafka (Confluent 7.4.4) + Zookeeper |
 | **Caching / In-Memory** | Redis (Spring Data Redis) |
@@ -115,6 +120,8 @@ React Frontend
         ├──►  Fraud Detection Consumer  ──►  FRAUD_ALERT table
         └──►  Notification Consumer      ──►  NOTIFICATION table + WebSocket push
 ```
+
+The AI assistant is a side branch of this picture, see [AI Assistant](#-ai-assistant).
 
 **Where Redis fits:** Redis is a first-class citizen — it caches expensive reads (balance, dashboard analytics), stores OTPs and reset sessions with TTLs, and holds blacklisted JWTs after logout.
 
@@ -166,9 +173,20 @@ The codebase is organized by **feature / bounded context** (each domain owns its
 
 ```
 BankIt/
-├── docker-compose.yml            # Backend + Oracle + Kafka + Zookeeper + Redis
+├── docker-compose.yml            # The whole app
 ├── Dockerfile                    # Multi-stage build (Maven → JRE Alpine)
 ├── pom.xml                       # Maven dependencies
+├── bankit-ai/                    # AI assistant (Python), it has its own README
+│   ├── app/
+│   │   ├── api/                  # Endpoints, only for the backend
+│   │   ├── graph/                # The LangGraph flow: LLM ↔ tools
+│   │   ├── tools/                # Everything the assistant can do, all read-only
+│   │   ├── security/             # Token check, removing private data
+│   │   └── ...                   # clients, config, memory, prompts, services
+│   ├── knowledge/                # Help pages the assistant may use
+│   ├── tests/
+│   ├── docker-compose.yml        # Only the chat memory, for development
+│   └── docker-compose.app.yml    # The assistant as a part of the whole app
 ├── frontend/
 │   ├── src/
 │   │   ├── api/                  # Every call to the backend
@@ -179,6 +197,7 @@ BankIt/
 │   │   ├── utils/                # Formatting and form checks
 │   │   ├── types.ts              # The shapes of the backend's data
 │   │   └── styles.css            # The whole theme
+│   ├── Dockerfile, nginx.conf    # The website in Docker
 │   ├── package.json              # Libraries and commands
 │   └── vite.config.ts            # Dev server, passes /api and /ws to the backend
 └── src/main/
@@ -197,6 +216,9 @@ BankIt/
         ├── fraud_detection/      # Rule-based fraud engine & alerts
         ├── audit/                # Audit logging (admin-visible trail)
         ├── dashboard/            # Aggregated analytics
+        ├── assistant/            # AI assistant: chat API, conversations, signed tokens
+        ├── internalapi/          # Read-only data for the AI service (/internal)
+        ├── demo/                 # Made-up customers, only with DEMO_DATA=true
         ├── statement/            # PDF statement generation
         ├── email/                # SMTP email (OTP)
         ├── kafka_/               # Producer, consumers, topics, events
@@ -226,6 +248,9 @@ BankIt/
 | `fraud_detection` | `FraudDetectionService` — four fraud rules + `FraudAlert` persistence, `FraudAlertService` — admin review |
 | `audit` | `AuditLogService` + admin-only query endpoints |
 | `dashboard` | Cached aggregation of balance, counts, money in/out |
+| `assistant` | Chat API for customers, who owns which conversation, tokens for the AI service |
+| `internalapi` | Read-only data of one customer, only for the AI service |
+| `demo` | Made-up customers with six months of transactions, off by default |
 | `statement` | Date-ranged PDF statement generation |
 | `email` | SMTP integration (OTP) |
 | `kafka_` | Event producer, fraud & notification consumers, topic config, event DTO |
@@ -243,7 +268,7 @@ A **React + TypeScript** single-page app, built with Vite and styled with plain 
 | Who | Pages |
 | :--- | :--- |
 | **Everyone** | Login · Sign up · Forgot password · Notifications · Profile & change password |
-| **Customer** | Home · Send money · Payment requests · Beneficiaries · Transactions · Statements |
+| **Customer** | Home · Send money · Payment requests · Beneficiaries · Transactions · Statements · Assistant |
 | **Admin** | Accounts (deposit, withdraw, freeze) · Users · Fraud alerts · Audit logs |
 
 - **Login:** the JWT is kept in `sessionStorage`, so it survives a page refresh and is gone when the tab is closed. When the backend no longer accepts it, the user is sent back to the login page.
@@ -270,6 +295,7 @@ BankIt uses **Oracle** with Hibernate `ddl-auto: update`, so tables are created/
 | `NOTIFICATION` | In-app notifications | → `USERS` (sender & receiver) |
 | `AUDIT_LOG` | Security/money action trail | → `USERS` |
 | `FRAUD_ALERT` | Fraud alerts raised by the engine | → `TRANSACTION` |
+| `AI_CONVERSATION` | Who owns an assistant conversation (not the messages) | user ID |
 | `TOKEN` | Issued JWTs with revoked/expired flags | → `USERS` |
 
 ### Entity-Relationship Diagram
@@ -482,9 +508,48 @@ Defined in `RedisConfig` using a `RedisCacheManager` with JSON serialization:
 
 ---
 
+## 🤖 AI Assistant
+
+Customers ask questions like *"How much did I spend on food this month?"* on the **Assistant** page. The assistant can only **read** data. It cannot send money or change anything.
+
+```mermaid
+flowchart LR
+    FE["🖥️ React"] -->|login JWT| BE["☕ Spring Boot"]
+    BE -->|"signed chat token (2 min)"| AI["🐍 bankit-ai<br/>FastAPI + LangGraph"]
+    AI -->|"tool token + service key"| INT["☕ /internal/ai<br/>read-only"]
+    INT --> DB[("🛢️ Oracle")]
+    AI <--> MEM[("⚡ Own Redis<br/>chat memory, 7 days")]
+    AI -->|question + needed data| LLM["☁️ Groq"]
+```
+
+1. Spring Boot checks the login and that the conversation belongs to this customer, then signs two tokens that are valid for 2 minutes.
+2. The Python service checks the chat token. The LLM picks a tool, for example *money summary*.
+3. The tool asks Spring Boot for the data. The customer comes from the signed tool token, so the LLM cannot choose another one.
+4. The LLM writes the answer from the tool result. All totals and percentages are worked out in code, not by the LLM.
+
+### Security
+
+| Risk | Protection |
+| :--- | :--- |
+| Seeing someone else's data | The customer ID comes only from signed tokens. No tool or endpoint accepts one |
+| The LLM moving money | There is no tool for it, and `/internal` only reads |
+| Orders hidden in a transaction description | Descriptions are treated as data. Even if the LLM is fooled, it can only read this customer's own data |
+| Private data at the LLM provider | Only the last 4 digits of the account number are sent. Long numbers, login tokens and recognisable OTPs or passwords are removed from questions and descriptions |
+| Copies at other companies | LangSmith tracing is always off, even if an environment variable turns it on |
+| A broken or missing AI service | Only the assistant shows an error, the bank keeps working |
+| Attacks from the network | In Docker every port is open only for this computer, and the website passes on only `/api` and `/ws` |
+
+**What Groq gets:** the question, the last few messages and the data needed for the answer, including names, amounts and descriptions. [Groq says](https://console.groq.com/docs/your-data) it does not keep this by default, but may log it for up to 30 days to investigate errors or abuse. To turn that off, enable *Zero Data Retention* in the [Data Controls](https://console.groq.com/settings/data-controls).
+
+**Before using this for a real bank:** encrypt the connections between the services (TLS), set passwords for the backend's Redis and for Kafka, and add rate limits. Removing private data finds common patterns, not everything.
+
+Setup, tests and the help pages are described in [bankit-ai/README.md](bankit-ai/README.md).
+
+---
+
 ## 🐳 Docker
 
-The BankIt backend ships as a fully containerized stack. The frontend is started separately (see [Installation](#️-installation)). A **multi-stage Dockerfile** keeps the runtime image small:
+One command starts the whole app. **Multi-stage Dockerfiles** keep the images small. For the backend:
 
 - **Stage 1 (build):** `maven:3.9.16-eclipse-temurin-26` — caches dependencies, then builds the JAR (`-DskipTests`).
 - **Stage 2 (runtime):** `eclipse-temurin:26-jre-alpine` — runs only the packaged JAR, exposing port `8080`.
@@ -493,17 +558,22 @@ The BankIt backend ships as a fully containerized stack. The frontend is started
 
 | Container | Image | Port(s) | Role |
 | :--- | :--- | :--- | :--- |
+| `bankit-frontend` | *built from `frontend/Dockerfile`* | `3000` | Website (nginx), passes `/api` and `/ws` to the backend |
 | `bankit-app` | *built from Dockerfile* | `8080` | Spring Boot application |
+| `bankit-ai` | *built from `bankit-ai/Dockerfile`* | – | AI assistant |
+| `redis-ai` | `redis:8.6.3` | – | Chat memory of the assistant |
 | `oracle-db-1` | `gvenzl/oracle-xe` | `1522` → `1521` | Oracle database (with healthcheck) |
 | `redis-1` | `redis:latest` | `6379` | Cache / blacklist / OTP store |
 | `zookeeper-1` | `confluentinc/cp-zookeeper:7.4.4` | `2181` | Kafka coordination |
 | `kafka-1` | `confluentinc/cp-kafka:7.4.4` | `9092` | Event streaming |
 
+All ports are published on `127.0.0.1` only, so other computers in your network cannot connect.
+
 **How services communicate:** All containers share Compose's default network and address each other by **service name** (e.g. the app connects to `oracle-db-1:1521`, `kafka-1:29092`, `redis-1:6379`). Kafka advertises two listeners — `PLAINTEXT` (`29092`) for in-network containers and `PLAINTEXT_HOST` (`9092`) for host access.
 
 **Startup ordering:** `bankit-app` uses `depends_on` with `condition: service_healthy` on Oracle (waiting for the DB healthcheck to pass) and `service_started` on Kafka and Redis, so the app only boots once its dependencies are ready.
 
-> **Volumes:** Oracle data is stored in the named volume `oracle-data`, so it survives `docker compose down` and container recreation. `docker compose down -v` deletes it.
+> **Volumes:** Oracle data is stored in the named volume `oracle-data` and the chats in `redis-ai-app-data`, so they survive `docker compose down` and container recreation. `docker compose down -v` deletes them.
 
 ---
 
@@ -544,7 +614,7 @@ The BankIt backend ships as a fully containerized stack. The frontend is started
 
 | Method | Endpoint | Description | Auth |
 | :--- | :--- | :--- | :---: |
-| `POST` | `/transfer` | Transfer money to another user (optional `Idempotency-Key` header) | 🔒 |
+| `POST` | `/transfer` | Transfer money to another user (optional `category` and `Idempotency-Key` header) | 🔒 |
 | `POST` | `/send-request` | Request money from another user | 🔒 |
 | `GET` | `/load-incoming-req` | List incoming (pending) payment requests | 🔒 |
 | `POST` | `/approve-request/{requestId}` | Approve & pay a payment request | 🔒 |
@@ -552,6 +622,18 @@ The BankIt backend ships as a fully containerized stack. The frontend is started
 | `POST` | `/cancel-request/{requestId}` | Cancel my own pending request | 🔒 |
 | `GET` | `/outgoing-request-lists` | List the current user's outgoing requests | 🔒 |
 | `GET` | `/stats-count` | Approved / pending / rejected / cancelled request counts | 🔒 |
+</details>
+
+<details>
+<summary><b>🤖 Assistant — <code>/api/assistant/conversations</code> (Customers only)</b></summary>
+
+| Method | Endpoint | Description | Auth |
+| :--- | :--- | :--- | :---: |
+| `POST` | `/` | Start a conversation | 🔒 |
+| `GET` | `/` | List my conversations | 🔒 |
+| `POST` | `/{conversationId}/messages` | Ask a question: `{"message": "..."}` | 🔒 |
+| `GET` | `/{conversationId}/messages` | Show the messages | 🔒 |
+| `DELETE` | `/{conversationId}` | Delete the conversation | 🔒 |
 </details>
 
 <details>
@@ -698,9 +780,9 @@ The BankIt backend ships as a fully containerized stack. The frontend is started
 
 ### Prerequisites
 
-- **Docker** & **Docker Compose** (recommended path — brings up the whole backend)
+- **Docker** & **Docker Compose** (recommended path — brings up the whole app)
 - *Or*, for local (non-Docker) runs: **JDK 26**, **Maven**, and locally running **Oracle XE**, **Redis**, **Kafka + Zookeeper**
-- **Node.js 22.12+** for the frontend
+- **Node.js 22.12+** for the frontend and **Python 3.12** for the assistant, only for running them without Docker
 
 ### 1. Clone the repository
 
@@ -715,22 +797,42 @@ The app reads secrets from environment variables (see [Environment Variables](#-
 
 > 🔒 **Security note:** All secrets live in `.env`, which is ignored by git. Never commit it.
 
-### 3. Run the backend with Docker (recommended)
+**AI assistant (optional):** without this part the bank works, only the assistant is turned off.
+
+1. Copy `bankit-ai/.env.example` to `bankit-ai/.env`. Set `BANKIT_AI_LLM_API_KEY` (free key from https://console.groq.com/keys) and `BANKIT_AI_REDIS_PASSWORD` (any long random text).
+2. Create the keys the two services use to trust each other. This needs Python 3.12:
+
+```powershell
+cd bankit-ai
+py -3.12 -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python scripts\create_keys.py
+cd ..
+```
+
+**Demo customers (optional):** `DEMO_DATA=true` and a `DEMO_PASSWORD` create `demo_asha`, `demo_rohan`, `demo_kavya`, `demo_imran` and `demo_neha` with six months of transactions. Only for your own computer.
+
+### 3. Run everything with Docker (recommended)
 
 ```bash
 docker compose up --build
 ```
 
-This builds the app image and starts Oracle, Redis, Kafka, Zookeeper and BankIt. The app waits for the Oracle healthcheck before booting.
+This builds the images and starts the website, the backend, the assistant, Oracle, Redis, Kafka and Zookeeper. Docker needs about 4 GB of memory. The backend waits for the Oracle healthcheck before booting. Then open `http://localhost:3000`.
 
 ### 4. Run the backend locally (alternative)
 
+Start only Redis and Kafka with Docker, and use your own Oracle:
+
 ```bash
+docker compose up -d redis-1 kafka-1
 ./mvnw clean package -DskipTests
 ./mvnw spring-boot:run   # reads the secrets from .env
 ```
 
-### 5. Run the frontend
+For the assistant, also follow [Run in bankit-ai/README.md](bankit-ai/README.md#run).
+
+### 5. Run the frontend locally
 
 With the backend running, open a second terminal:
 
@@ -748,7 +850,7 @@ Then open `http://localhost:5173`. The dev server passes `/api` and `/ws` on to 
 
 | Service | URL |
 | :--- | :--- |
-| Web app | `http://localhost:5173` |
+| Web app | `http://localhost:3000` with Docker, `http://localhost:5173` with `npm run dev` |
 | REST API | `http://localhost:8080` |
 | Swagger UI | `http://localhost:8080/swagger-ui/index.html` |
 | Actuator health | `http://localhost:8080/actuator/health` |
@@ -771,16 +873,21 @@ Then open `http://localhost:5173`. The dev server passes `/api` and `/ws` on to 
 | `DB_PASSWORD` | Oracle password of `DB_USER` **(required)** |
 | `ORACLE_PASSWORD` | Oracle `SYSTEM` password **(required for Docker Compose only)** |
 | `ADMIN_USERNAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | First admin, created on startup only if there is no admin yet |
+| `ASSISTANT_PRIVATE_KEY`, `ASSISTANT_SERVICE_KEY` | Keys for the AI assistant, created by `bankit-ai/scripts/create_keys.py`. Without them only the assistant is turned off |
+| `ASSISTANT_URL` | Where the AI service runs (default: `http://127.0.0.1:8000`) |
+| `DEMO_DATA`, `DEMO_PASSWORD` | `true` creates made-up customers with this password (default: `false`) |
 | `REDIS_HOST` | Redis host (default: `localhost`) |
 | `KAFKA_HOST` | Kafka bootstrap host (default: `localhost`) |
 | `KAFKA_PORT` | Kafka bootstrap port (default: `9092`; Compose uses `29092` in-network) |
+
+The settings of the AI service are in [`bankit-ai/.env.example`](bankit-ai/.env.example).
 
 ---
 
 ## 🚀 Running with Docker
 
 ```bash
-# Build images and start the whole backend in the foreground
+# Build images and start the whole app in the foreground
 docker compose up --build
 
 # Start in the background
@@ -795,6 +902,7 @@ docker compose down
 
 Once healthy:
 
+- **Website** → `http://localhost:3000`
 - **API** → `http://localhost:8080`
 - **Swagger UI** → `http://localhost:8080/swagger-ui/index.html`
 - **Oracle** → `localhost:1522` · **Redis** → `localhost:6379` · **Kafka** → `localhost:9092`
@@ -805,7 +913,7 @@ The `bankit-app` container will hold until Oracle passes its healthcheck, so the
 
 ## 🔮 Future Improvements
 
-- 🧪 **Comprehensive test suite** — unit + integration tests (Testcontainers for Oracle/Kafka/Redis)
+- 🧪 **More tests** — so far mostly the assistant is covered (next: Testcontainers for Oracle/Kafka/Redis)
 - 🤖 **ML-based fraud detection** — augment the rule engine with anomaly-detection models
 - 📈 **Analytics dashboard** — richer admin-side fraud & transaction analytics
 - 🔄 **Kafka KRaft mode** — drop Zookeeper in favor of KRaft
@@ -863,7 +971,7 @@ SOFTWARE.
 
 <div align="center">
 
-**Built with ☕ Spring Boot · 💻 React · 🛢️ Oracle · 📨 Kafka · ⚡ Redis · 🐳 Docker**
+**Built with ☕ Spring Boot · 💻 React · 🐍 Python · 🛢️ Oracle · 📨 Kafka · ⚡ Redis · 🐳 Docker**
 
 ⭐ *If you find this project useful, consider giving it a star!*
 

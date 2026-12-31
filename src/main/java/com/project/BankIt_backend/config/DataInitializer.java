@@ -11,10 +11,12 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 //runs on every start and creates only what is missing, so a new database is ready to use
 @Component
+@Order(1) //before DemoDataCreator, which needs the roles and the bank account
 @RequiredArgsConstructor
 @Slf4j
 public class DataInitializer implements CommandLineRunner {

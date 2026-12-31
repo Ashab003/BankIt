@@ -27,6 +27,9 @@ Copy-Item .env.example .env
 
 ## Run
 
+To run the whole app in Docker, use `docker compose up --build` in the main folder. The steps here are for
+working on this service.
+
 First do "Chat in the terminal" and "Keys" below once. The service does not start without the LLM key, the
 keys and the chat memory. The backend looks for it at `ASSISTANT_URL`, by default http://127.0.0.1:8000.
 
@@ -89,3 +92,12 @@ Update the pages when the screens of the app change.
 Conversations are kept in the assistant's own Redis (`docker-compose.yml` in this folder, port 6380),
 not in the Redis of the backend. A conversation is deleted after 7 days without use. Only the last
 6 questions and their answers are sent to the LLM.
+
+In Docker (`docker-compose.app.yml`) the assistant has a second, separate chat memory, because the
+Docker database has other customers.
+
+## Private data
+
+`app/security/private_data.py` removes long numbers, login tokens and recognisable OTPs and passwords from
+questions, names and descriptions, before the LLM or the chat memory gets them. LangSmith tracing is
+always turned off in `app/services/assistant.py`.

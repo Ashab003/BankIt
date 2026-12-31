@@ -1,0 +1,42 @@
+# The assistant as a part of the whole app. The docker-compose.yml of the main folder includes this file.
+# To run only the chat memory while you write code, use docker-compose.yml in this folder instead.
+# No ports are published, so only the other containers can reach these two.
+services:
+  bankit-ai:
+    build: .
+    container_name: bankit-ai
+    env_file:
+      - path: .env
+        required: false   # without it only the assistant is turned off, the bank still starts
+    environment:
+      - BANKIT_AI_ENVIRONMENT=production   # no API docs
+      - BANKIT_AI_BACKEND_URL=http://bankit-app:8080
+      - BANKIT_AI_REDIS_HOST=redis-ai
+      - BANKIT_AI_REDIS_PORT=6379
+    depends_on:
+      redis-ai:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  redis-ai:
+    image: redis:8.6.3
+    container_name: redis-ai
+    environment:
+      - REDIS_PASSWORD=${BANKIT_AI_REDIS_PASSWORD:-}   # Compose reads it from bankit-ai/.env
+    # the same start command as in docker-compose.yml, it is explained there
+    command: ["sh", "-c", "exec docker-entrypoint.sh redis-server --requirepass \"$$REDIS_PASSWORD\" --appendonly yes"]
+    volumes:
+      - redis-ai-app-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  redis-ai-app-data:

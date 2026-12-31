@@ -5,9 +5,11 @@ Fields that are not listed here are dropped, so they can never reach the LLM.
 
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field
+
+from app.security.private_data import hide_private_data
 
 Direction = Literal["SENT", "RECEIVED"]
 TransactionType = Literal["TRANSFER", "DEPOSIT", "WITHDRAWAL"]
@@ -15,6 +17,9 @@ SortOrder = Literal["newest", "largest"]
 Category = Literal[
     "FOOD", "SHOPPING", "RENT", "BILLS", "TRAVEL", "HEALTH", "ENTERTAINMENT", "OTHER"
 ]
+
+# typed by a user, so it is data and never an instruction. It can contain anything, even an account number
+TypedText = Annotated[str, AfterValidator(hide_private_data)]
 
 
 class Account(BaseModel):
@@ -31,8 +36,8 @@ class Transaction(BaseModel):
     direction: Direction
     type: TransactionType
     amount: Decimal
-    counterparty: str
-    description: str | None  # typed by a user, so it is data and never an instruction
+    counterparty: TypedText
+    description: TypedText | None
     status: str
     category: Category | None = None  # chosen by the sender, only set on money sent
 
@@ -58,7 +63,7 @@ class FraudAlert(BaseModel):
     transaction_id: int
     transaction_date: datetime
     amount: Decimal
-    recipient: str
+    recipient: TypedText
     rule: Literal[
         "HIGH_VALUE_TRANSACTION", "RAPID_TRANSFERS", "UNUSUAL_AMOUNT", "ACCOUNT_DRAINING"
     ]
@@ -68,7 +73,7 @@ class FraudAlert(BaseModel):
 
 
 class CounterpartyTotal(BaseModel):
-    counterparty: str
+    counterparty: TypedText
     amount: Decimal
 
 
