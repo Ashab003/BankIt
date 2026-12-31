@@ -4,12 +4,15 @@
 
 ### An event-driven digital banking platform
 
-*Secure money transfers, real-time fraud detection, payment requests, and audit-grade traceability — with an AI assistant — built on Spring Boot, React, Python, Oracle, Kafka & Redis.*
+*Secure money transfers, real-time fraud detection and an AI assistant that answers questions about your money.*
+
+*Built with Spring Boot, React, Python, LangGraph, Oracle, Kafka & Redis.*
 
 <br/>
 
 ![Java](https://img.shields.io/badge/Java-26-orange?style=for-the-badge&logo=openjdk&logoColor=white)
 ![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.5.14-6DB33F?style=for-the-badge&logo=springboot&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![Oracle](https://img.shields.io/badge/Oracle_XE-F80000?style=for-the-badge&logo=oracle&logoColor=white)
 ![Apache Kafka](https://img.shields.io/badge/Apache_Kafka-231F20?style=for-the-badge&logo=apachekafka&logoColor=white)
 ![Redis](https://img.shields.io/badge/Redis-DC382D?style=for-the-badge&logo=redis&logoColor=white)
@@ -18,6 +21,7 @@
 ![JWT](https://img.shields.io/badge/Auth-JWT-000000?style=flat-square&logo=jsonwebtokens)
 ![Spring Security](https://img.shields.io/badge/Spring_Security-6DB33F?style=flat-square&logo=springsecurity&logoColor=white)
 ![React](https://img.shields.io/badge/Frontend-React_+_TypeScript-0D47D9?style=flat-square&logo=react&logoColor=white)
+![AI Assistant](https://img.shields.io/badge/AI_Assistant-LangGraph_+_Groq-1C3C3C?style=flat-square&logo=langgraph&logoColor=white)
 ![Swagger](https://img.shields.io/badge/API_Docs-OpenAPI_3-85EA2D?style=flat-square&logo=swagger&logoColor=black)
 ![WebSocket](https://img.shields.io/badge/Realtime-STOMP_WebSocket-010101?style=flat-square&logo=socketdotio&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)
@@ -339,6 +343,8 @@ erDiagram
         String transactionType
         String status
         String referenceNumber
+        String description
+        String category "optional, chosen by the sender"
         datetime transactionDate
     }
     PAYMENT_REQUESTS {
@@ -480,6 +486,10 @@ When the fraud consumer receives an event, `FraudDetectionService.analyze()` run
 | **Rapid Transfers** | ≥ 5 transfers from the account within 10 minutes | 🔴 HIGH |
 | **Account Draining** | ≥ 90% of balance transferred **and** ≤ ₹30,000 left | 🔴 HIGH |
 | **Unusual Amount** | Amount > 3× the average of the last 10 transfers (needs ≥ 5 prior) | 🟠 MEDIUM |
+
+The alerts in the database after two test transfers:
+
+![Rows of the FRAUD_ALERT table](Images/img_11.png)
 
 ---
 
@@ -710,69 +720,6 @@ All ports are published on `127.0.0.1` only, so other computers in your network 
 </details>
 
 > 📚 Full interactive documentation is available at **`/swagger-ui/index.html`** when the app is running.
-
----
-
-## 🖼️ Backend Screenshots
-
-### Fraud Alerts
-
-![Rows of the FRAUD_ALERT table](Images/img_11.png)
-
-### Oracle Tables
-
-`ACCOUNTS`
-
-![img_26.png](Images/img_26.png)
-
-`AUDIT_LOG`
-
-![img_27.png](Images/img_27.png)
-
-
-`BENEFICIARY`
-
-![img_28.png](Images/img_28.png)
-
-
-`FRAUD_ALERT`
-
-![img_29.png](Images/img_29.png)
-
-
-`NOTIFICATION`
-
-![img_30.png](Images/img_30.png)
-
-
-`PAYMENT_REQUESTS`
-
-![img_31.png](Images/img_31.png)
-
-
-`ROLES`
-
-![img_32.png](Images/img_32.png)
-
-
-`TOKEN`
-
-![img_33.png](Images/img_33.png)
-
-
-`TRANSACTION`
-
-![img_34.png](Images/img_34.png)
-
-
-`USER_ROLES`
-
-![img_35.png](Images/img_35.png)
-
-
-`USERS`
-
-![img_36.png](Images/img_36.png)
 
 ---
 
