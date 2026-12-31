@@ -50,6 +50,20 @@ The **AI assistant is a separate Python service** (`bankit-ai/`). Only the backe
 
 ---
 
+## 📸 Screenshots
+
+**The AI assistant** answers questions with the customer's own data
+
+![The assistant compares two months of spending and lists the security alerts](Images/assistant.png)
+
+**The home page** shows the balance, this month's totals and the latest transactions
+
+![Home page with the balance and recent transactions](Images/home.png)
+
+<sub>All names, accounts and amounts are demo data.</sub>
+
+---
+
 ## ✨ Features
 
 - 💻 **React Web App** — separate pages for customers and admins, works on desktop and phone
